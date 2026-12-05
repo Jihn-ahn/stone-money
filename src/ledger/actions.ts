@@ -37,6 +37,48 @@ export async function deleteExpense(id: string): Promise<void> {
   })
 }
 
+/** 고정비 납부 체크: 고정비 통장 잔액에서 뺀다. 잔액이 모자라면 부족한 금액(원)을 돌려준다 */
+export async function payFixed(paymentId: string, amount: number, date: DateStr): Promise<number | null> {
+  return db.transaction('rw', [db.fixedPayments, db.fixedExpenses, db.accounts], async () => {
+    const p = await db.fixedPayments.get(paymentId)
+    const account = (await db.accounts.toArray()).find((a) => a.subtype === 'fixed')
+    if (!p || p.paid || !account) return null
+    if (amount > account.balance) return amount - account.balance
+    await db.accounts.update(account.id, { balance: account.balance - amount })
+    await db.fixedPayments.update(p.id, { paid: true, paidAmount: amount, paidDate: date })
+    const e = await db.fixedExpenses.get(p.fixedExpenseId)
+    if (e?.kind === 'annual') await db.fixedExpenses.update(e.id, { lastPaidCycleId: p.cycleId })
+    return null
+  })
+}
+
+/** 납부 체크 취소: 잔액을 되돌린다 */
+export async function unpayFixed(paymentId: string): Promise<void> {
+  await db.transaction('rw', [db.fixedPayments, db.fixedExpenses, db.accounts], async () => {
+    const p = await db.fixedPayments.get(paymentId)
+    const account = (await db.accounts.toArray()).find((a) => a.subtype === 'fixed')
+    if (!p || !p.paid || !account) return
+    await db.accounts.update(account.id, { balance: account.balance + p.paidAmount })
+    await db.fixedPayments.update(p.id, { paid: false, paidAmount: 0, paidDate: undefined })
+    const e = await db.fixedExpenses.get(p.fixedExpenseId)
+    if (e?.kind === 'annual') {
+      const others = await db.fixedPayments.where('fixedExpenseId').equals(e.id).filter((x) => x.paid && x.id !== p.id).toArray()
+      const lastPaid = others.map((x) => x.cycleId).sort().at(-1)
+      await db.fixedExpenses.update(e.id, { lastPaidCycleId: lastPaid })
+    }
+  })
+}
+
+/** [실제 잔액 맞추기]: 은행 앱의 잔액으로 바꾸고 차이를 기록한다 (결정 14) */
+export async function setActualBalance(accountId: string, actual: number, date: DateStr): Promise<void> {
+  await db.transaction('rw', [db.accounts, db.transfers], async () => {
+    const a = await db.accounts.get(accountId)
+    if (!a || actual === a.balance) return
+    await db.transfers.add({ id: crypto.randomUUID(), kind: 'adjust', fromAccountId: null, toAccountId: a.id, amount: actual - a.balance, date })
+    await db.accounts.update(a.id, { balance: actual })
+  })
+}
+
 /** 비상금 쓰기(간단 버전): 비상금 통장에서 입출금 통장으로 옮긴다 */
 export async function withdrawEmergency(fromId: string, toId: string, amount: number, date: DateStr, memo?: string): Promise<string | null> {
   return db.transaction('rw', [db.accounts, db.transfers], async () => {

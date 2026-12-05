@@ -10,6 +10,7 @@ import { categoryTotals, type CategoryTotal } from '../lib/expense'
 import { dailyBudget } from '../lib/ledger'
 import { formatWon } from '../lib/money'
 import { daysLeftInCycle } from '../lib/payCycle'
+import { FixedView } from './FixedView'
 
 const COLORS = ['#047857', '#0ea5e9', '#f59e0b', '#e11d48', '#8b5cf6', '#14b8a6', '#78716c', '#84cc16', '#f97316', '#64748b']
 
@@ -104,10 +105,10 @@ export default function LedgerPage() {
         ))}
       </div>
 
-      {selected?.subtype === 'fixed' ? (
-        <p className="rounded-2xl bg-white p-4 text-stone-600">고정비 통장의 납부 체크는 다음 단계에서 만들어요.</p>
-      ) : !selected || !cycle ? (
+      {!selected || !cycle ? (
         <p className="rounded-2xl bg-white p-4 text-stone-600">이번 주기를 준비하고 있어요.</p>
+      ) : selected.subtype === 'fixed' ? (
+        <FixedView account={selected} cycle={cycle} today={today} />
       ) : (
         <>
           <Card className="flex flex-col gap-3">

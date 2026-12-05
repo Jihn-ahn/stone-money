@@ -26,6 +26,8 @@ export interface PayCycle {
   /** 앱을 처음 시작한 주기 ([이번 달은 이미 나눴어요]를 보여준다) */
   isFirst?: boolean
   closingAction?: { type: 'carryOver' | 'moveToSaving'; toAccountId?: string }
+  /** 고정비 합계가 바뀌어 고정비 분배액을 조정한 금액(+면 생활비에서 가져옴). 배너 안내용 */
+  fixedAdjust?: number
 }
 
 export interface Account {

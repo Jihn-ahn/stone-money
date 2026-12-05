@@ -6,11 +6,13 @@ import { planCycles } from '../lib/cycles'
 import { addDays, type DateStr } from '../lib/date'
 import { applyPayment } from '../lib/loan'
 import { formatWon } from '../lib/money'
-import { previewPaydayChange, type PaydayRule } from '../lib/payCycle'
+import { adjustForFixedTotal, planFixedPayments } from '../lib/fixedPayment'
+import { previewPaydayChange, type Cycle, type PaydayRule } from '../lib/payCycle'
 
 /** 오늘까지 필요한 급여 주기와 분배 목록을 만든다 (앱을 열 때마다 호출) */
 export async function ensureCycles(today: DateStr): Promise<void> {
-  await db.transaction('rw', [db.payCycles, db.distributions, db.salaryProfile, db.allocationRules], async () => {
+  const tables = [db.payCycles, db.distributions, db.salaryProfile, db.allocationRules, db.fixedExpenses, db.fixedPayments, db.accounts]
+  await db.transaction('rw', tables, async () => {
     const profile = await db.salaryProfile.get('me')
     const rules = await db.allocationRules.toArray()
     if (!profile || rules.length === 0) return
@@ -21,8 +23,45 @@ export async function ensureCycles(today: DateStr): Promise<void> {
       await db.distributions.bulkAdd(
         p.items.map((i) => ({ id: crypto.randomUUID(), cycleId: p.cycle.start, accountId: i.accountId, amount: i.amount, checked: false })),
       )
+      await createFixedPayments(p.cycle)
+    }
+    // 고정비 납부 기능 전에 만든 주기도 목록을 채운다
+    const latest = await db.payCycles.orderBy('id').last()
+    if (latest && (await db.fixedPayments.where('cycleId').equals(latest.id).count()) === 0) {
+      await createFixedPayments({ start: latest.id, end: latest.endDate })
     }
   })
+}
+
+/**
+ * 주기의 고정비 납부 목록을 만들고(연간 지출은 매번 다시 계산, 결정 1),
+ * 고정비 합계가 분배액과 다르면 고정비·생활비 분배액을 조정한다. 둘 중 하나라도 이미 체크했으면 조정하지 않는다.
+ */
+async function createFixedPayments(cycle: Cycle): Promise<void> {
+  const expenses = await db.fixedExpenses.orderBy('order').toArray()
+  const rows = planFixedPayments(expenses, cycle, await db.fixedPayments.toArray())
+  if (rows.length === 0) return
+  await db.fixedPayments.bulkAdd(rows.map((r) => ({ ...r, id: crypto.randomUUID(), paid: false, paidAmount: 0 })))
+
+  const accounts = await db.accounts.toArray()
+  const fixedAcc = accounts.find((a) => a.subtype === 'fixed')
+  const livingAcc = accounts.find((a) => a.subtype === 'living')
+  if (!fixedAcc || !livingAcc) return
+  const dists = await db.distributions.where('cycleId').equals(cycle.start).toArray()
+  const fixedD = dists.find((d) => d.accountId === fixedAcc.id)
+  const livingD = dists.find((d) => d.accountId === livingAcc.id)
+  if (fixedD?.checked || livingD?.checked) return
+  const total = rows.reduce((s, r) => s + r.plannedAmount, 0)
+  const next = adjustForFixedTotal(fixedD?.amount ?? 0, livingD?.amount ?? 0, total)
+  if (next.delta === 0) return
+  const put = async (accountId: string, existing: Distribution | undefined, amount: number) => {
+    if (existing && amount === 0) await db.distributions.delete(existing.id)
+    else if (existing) await db.distributions.update(existing.id, { amount })
+    else if (amount > 0) await db.distributions.add({ id: crypto.randomUUID(), cycleId: cycle.start, accountId, amount, checked: false })
+  }
+  await put(fixedAcc.id, fixedD, next.fixed)
+  await put(livingAcc.id, livingD, next.living)
+  await db.payCycles.update(cycle.start, { fixedAdjust: next.delta })
 }
 
 /**

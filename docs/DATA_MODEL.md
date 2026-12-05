@@ -44,6 +44,7 @@ erDiagram
 | closed | 주기 마감 처리 여부 |
 | isFirst | 앱을 처음 시작한 주기 |
 | closingAction | `'carryOver'` \| `'moveToSaving'` + 옮긴 통장 (마감 기록) |
+| fixedAdjust | 고정비 합계가 바뀌어 고정비 분배액을 자동 조정한 금액(+면 생활비에서 가져옴). 홈 배너 안내용 |
 
 ### accounts
 | 필드 | 설명 |
@@ -173,3 +174,4 @@ erDiagram
 4. **fixedExpenses에 `lumpSum` 종류와 `lastPaidCycleId` 추가**: "합계만 입력"과 결정 1(연간 지출 자동 조정) 계산에 필요하다.
 5. **accounts에 `openingBalance` 추가**: 잔액 재계산의 시작점.
 6. **settings에 `onboardingStep`, `persistGranted`, PIN 실패 기록 추가**.
+7. **payCycles에 `fixedAdjust` 추가**: 결정 1의 자동 조정을 배너로 알리기 위해 조정 금액을 남긴다.
