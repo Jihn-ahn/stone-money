@@ -2,63 +2,22 @@
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useSearchParams } from 'react-router'
+import { Donut } from '../components/Donut'
 import { Card } from '../components/ui'
 import { db } from '../db/db'
 import type { Category, Transaction } from '../db/types'
 import { parseDate, todayKST, type DateStr } from '../lib/date'
-import { categoryTotals, type CategoryTotal } from '../lib/expense'
+import { categoryTotals } from '../lib/expense'
 import { dailyBudget } from '../lib/ledger'
 import { formatWon } from '../lib/money'
 import { daysLeftInCycle } from '../lib/payCycle'
 import { ClosingCard } from './ClosingCard'
 import { FixedView } from './FixedView'
 
-const COLORS = ['#047857', '#0ea5e9', '#f59e0b', '#e11d48', '#8b5cf6', '#14b8a6', '#78716c', '#84cc16', '#f97316', '#64748b']
-
 const dayLabel = (s: DateStr) => {
   const { month, day } = parseDate(s)
   const w = '일월화수목금토'[new Date(`${s}T00:00:00Z`).getUTCDay()]
   return `${month}월 ${day}일 (${w})`
-}
-
-function Donut({ totals, names }: { totals: CategoryTotal[]; names: Map<string, string> }) {
-  const r = 15.9155 // 둘레 100
-  let offset = 0
-  return (
-    <div className="flex items-center gap-4">
-      <svg viewBox="0 0 36 36" className="h-28 w-28 shrink-0 -rotate-90" aria-hidden>
-        <circle cx="18" cy="18" r={r} fill="none" stroke="#e7e5e4" strokeWidth="5" />
-        {totals.map((t, i) => {
-          const len = t.ratio * 100
-          const el = (
-            <circle
-              key={t.categoryId}
-              cx="18"
-              cy="18"
-              r={r}
-              fill="none"
-              stroke={COLORS[i % COLORS.length]}
-              strokeWidth="5"
-              strokeDasharray={`${len} ${100 - len}`}
-              strokeDashoffset={-offset}
-            />
-          )
-          offset += len
-          return el
-        })}
-      </svg>
-      <ul className="flex flex-1 flex-col gap-1 text-sm">
-        {totals.map((t, i) => (
-          <li key={t.categoryId} className="flex items-center gap-2">
-            <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: COLORS[i % COLORS.length] }} />
-            <span className="flex-1">{names.get(t.categoryId) ?? '기타'}</span>
-            <span className="text-stone-500">{Math.round(t.ratio * 100)}%</span>
-            <span className="w-20 text-right font-medium">{formatWon(t.total)}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
 }
 
 export default function LedgerPage() {
@@ -137,7 +96,7 @@ export default function LedgerPage() {
           {totals.length > 0 && (
             <Card>
               <h2 className="mb-3 font-semibold">카테고리별 지출</h2>
-              <Donut totals={totals} names={names} />
+              <Donut items={totals.map((t) => ({ key: t.categoryId, label: names.get(t.categoryId) ?? '기타', value: t.total, ratio: t.ratio }))} />
             </Card>
           )}
 
