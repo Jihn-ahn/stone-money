@@ -5,8 +5,8 @@ import { Link } from 'react-router'
 const MENU: { to: string | null; title: string; desc: string }[] = [
   { to: '/settings/allocation', title: '분배 설정', desc: '월 실수령액과 통장별 금액' },
   { to: '/settings/accounts', title: '통장 관리', desc: '통장 추가·이름 바꾸기·삭제·순서' },
-  { to: null, title: '고정비·연간 지출 관리', desc: '다음 단계에서 만들어요' },
-  { to: null, title: '지출 카테고리 관리', desc: '다음 단계에서 만들어요' },
+  { to: '/settings/fixed', title: '고정비·연간 지출 관리', desc: '매달 고정비·연간 지출 항목 추가·수정·삭제' },
+  { to: '/settings/categories', title: '지출 카테고리 관리', desc: '카테고리 추가·이름 바꾸기·삭제·순서' },
   { to: null, title: '기본 설정', desc: '월급일, 최소 생활비, 남은 생활비 처리 방식 · 다음 단계에서 만들어요' },
   { to: null, title: '백업·복원', desc: '다음 단계에서 만들어요' },
 ]

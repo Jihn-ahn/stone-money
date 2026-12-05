@@ -5,6 +5,8 @@ import HomePage from './home/HomePage'
 import TabLayout, { ComingSoon } from './layout/TabLayout'
 import AccountsPage from './settings/AccountsPage'
 import AllocationSettingsPage from './settings/AllocationSettingsPage'
+import CategoriesPage from './settings/CategoriesPage'
+import FixedSettingsPage from './settings/FixedSettingsPage'
 import SettingsPage from './settings/SettingsPage'
 import ExpenseFormPage from './ledger/ExpenseFormPage'
 import LedgerPage from './ledger/LedgerPage'
@@ -43,6 +45,8 @@ export default function App() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/allocation" element={<AllocationSettingsPage />} />
             <Route path="/settings/accounts" element={<AccountsPage />} />
+            <Route path="/settings/fixed" element={<FixedSettingsPage />} />
+            <Route path="/settings/categories" element={<CategoriesPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

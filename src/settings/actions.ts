@@ -1,7 +1,10 @@
-// 설정 > 분배 설정, 통장 관리: 저장 동작
+// 설정 > 분배 설정, 통장 관리, 고정비·연간 지출, 지출 카테고리: 저장 동작
 
 import { db } from '../db/db'
-import type { Account } from '../db/types'
+import type { Account, FixedExpense } from '../db/types'
+import { entryAt } from '../lib/cycles'
+import { categoryDeleteBlock, checkCategoryName, cycleFixedTotal, fixedOverPay, syncPlan } from '../lib/fixedSettings'
+import type { Cycle } from '../lib/payCycle'
 import { addDays, type DateStr } from '../lib/date'
 import { accountDeleteBlock, historyWithNetPay, moveInOrder, rulesWith } from '../lib/settings'
 import { draftToRecords } from '../onboarding/finish'
@@ -86,6 +89,88 @@ export async function deleteAccount(id: string, currentCycleId: DateStr | null):
     if (block) return block
     await db.accounts.delete(id)
     await db.loans.delete(id)
+    return null
+  })
+}
+
+// ── 고정비·연간 지출 관리 ──
+
+/** 항목을 바꾼 뒤 이번 주기 납부 목록을 맞춘다 (안 낸 줄만). 분배 금액은 그대로, 다음 주기에 자동으로 맞춘다. */
+async function syncCurrentFixed(cycle: Cycle | null): Promise<void> {
+  if (!cycle) return
+  const expenses = await db.fixedExpenses.toArray()
+  const all = await db.fixedPayments.toArray()
+  const plan = syncPlan(expenses, cycle, all, all)
+  await db.fixedPayments.bulkAdd(plan.add.map((r) => ({ ...r, id: crypto.randomUUID(), paid: false, paidAmount: 0 })))
+  await Promise.all(plan.update.map((u) => db.fixedPayments.update(u.id, { plannedAmount: u.plannedAmount })))
+  await db.fixedPayments.bulkDelete(plan.remove)
+}
+
+export type FixedInput = Pick<FixedExpense, 'kind' | 'name' | 'amount' | 'dueDay' | 'dueMonth'>
+
+/** 고정비 항목 추가(id 없음)·수정. 고정비 합계가 월 실수령액보다 커지면 저장하지 않고 안내 문구를 돌려준다. */
+export async function saveFixedExpense(cycle: Cycle | null, input: FixedInput, id?: string): Promise<string | null> {
+  return db.transaction('rw', [db.fixedExpenses, db.fixedPayments, db.salaryProfile], async () => {
+    const list = await db.fixedExpenses.orderBy('order').toArray()
+    const record: FixedExpense = id
+      ? { ...list.find((e) => e.id === id)!, ...input }
+      : { ...input, id: crypto.randomUUID(), order: (list.at(-1)?.order ?? -1) + 1, active: true }
+    const next = id ? list.map((e) => (e.id === id ? record : e)) : [...list, record]
+    if (cycle) {
+      const profile = await db.salaryProfile.get('me')
+      const netPay = profile ? entryAt(profile.history, cycle.start).netPay : 0
+      const problem = fixedOverPay(cycleFixedTotal(next, cycle, await db.fixedPayments.toArray()), netPay)
+      if (problem) return problem
+    }
+    await db.fixedExpenses.put(record)
+    await syncCurrentFixed(cycle)
+    return null
+  })
+}
+
+/** 고정비 항목 삭제. 이번 주기에 안 낸 줄도 지운다. 이미 낸 기록(통장 잔액)은 그대로 둔다. */
+export async function deleteFixedExpense(cycle: Cycle | null, id: string): Promise<void> {
+  await db.transaction('rw', [db.fixedExpenses, db.fixedPayments], async () => {
+    await db.fixedExpenses.delete(id)
+    await syncCurrentFixed(cycle)
+  })
+}
+
+
+// ── 지출 카테고리 관리 ──
+
+export async function saveCategory(name: string, id?: string): Promise<string | null> {
+  return db.transaction('rw', db.categories, async () => {
+    const list = await db.categories.orderBy('order').toArray()
+    const problem = checkCategoryName(
+      name,
+      list.filter((c) => c.id !== id).map((c) => c.name),
+    )
+    if (problem) return problem
+    if (id) await db.categories.update(id, { name: name.trim() })
+    else await db.categories.add({ id: crypto.randomUUID(), name: name.trim(), order: (list.at(-1)?.order ?? -1) + 1, isFallback: false })
+    return null
+  })
+}
+
+export async function moveCategory(id: string, dir: -1 | 1): Promise<void> {
+  await db.transaction('rw', db.categories, async () => {
+    const ids = moveInOrder((await db.categories.orderBy('order').toArray()).map((c) => c.id), id, dir)
+    await Promise.all(ids.map((cid, order) => db.categories.update(cid, { order })))
+  })
+}
+
+/** 카테고리 삭제. 그 카테고리의 지출은 '기타'로 옮긴다. */
+export async function deleteCategory(id: string): Promise<string | null> {
+  return db.transaction('rw', [db.categories, db.transactions], async () => {
+    const c = await db.categories.get(id)
+    if (!c) return null
+    const block = categoryDeleteBlock(c)
+    if (block) return block
+    const fallback = (await db.categories.toArray()).find((x) => x.isFallback)
+    if (!fallback) return "'기타' 카테고리를 찾을 수 없어요."
+    await db.transactions.where('categoryId').equals(id).modify({ categoryId: fallback.id })
+    await db.categories.delete(id)
     return null
   })
 }
