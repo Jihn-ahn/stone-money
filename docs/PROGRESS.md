@@ -9,8 +9,16 @@
 
 - 2단계(확정, 2026-12-05): 화면 흐름도 `docs/SCREENS.md`, 데이터 모델 `docs/DATA_MODEL.md`
 
+- 3단계(일부, 2026-12-05): 빈 앱(Vite 8 + React 19 + TypeScript + Tailwind 4) 생성, 로컬 빌드·실행 확인, 배포 워크플로 `.github/workflows/deploy.yml` 작성 — 푸시·배포 대기
+
 ## 다음 할 일
-- 3단계: 빈 앱 생성 + GitHub Actions로 GitHub Pages 자동 배포 성공, 휴대폰에서 열어보기에서 빈 앱 배포 시 Vite `base` = `/cashcow-star/`, 앱 주소 `https://jihn-ahn.github.io/cashcow-star/`
+- 3단계 마무리: 저장소 Pages 설정(소스 = GitHub Actions), 푸시 후 배포 성공 확인, 휴대폰에서 열어보기
+- 4단계: 핵심 계산 로직 순수 함수 + Vitest 테스트
+
+## 이름과 주소
+- 앱 이름: **조각돈** / 컨셉: "월급을 조각내서, 내 몫을 돌에 새겨요"
+- GitHub 저장소: `Jihn-ahn/stone-money` (처음 이름 `cashcow-star`에서 변경)
+- 앱 주소: `https://jihn-ahn.github.io/stone-money/` (Vite `base` = `/stone-money/`)
 
 ## 0단계 진행 메모
 - GitHub 로그인 완료: 계정 `Jihn-ahn` (gh CLI, https)
@@ -24,3 +32,4 @@
 5. **(가정) 주말 보정 시 주기 경계도 보정된 날짜를 따른다**: 월급일이 금요일로 당겨지면 그 금요일에 새 주기가 시작되고, 이전 주기는 목요일에 끝난다.
 6. **'목표' 탭 → '목표·통장' 탭**: 1차에는 저축형 통장 목록·상세(실제 잔액 맞추기, 비상금 쓰기 등)를 보여주고, 2차에 목표 목록을 위에 추가한다. (2단계 확정)
 7. **데이터 모델 변경**: 기획서 제안 대비 달라진 6가지는 `docs/DATA_MODEL.md` 맨 아래 참고. (2단계 확정)
+8. **앱 이름 변경**: 가칭 '월급쪼개기' → **조각돈**, 컨셉 문구 "월급을 조각내서, 내 몫을 돌에 새겨요". 저장소 이름 `stone-money`. (3단계 중 변경)
