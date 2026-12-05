@@ -14,6 +14,42 @@ function interestTypeOf(a: DraftAccount): Account['interestType'] {
   return 'none'
 }
 
+/** 입력한 통장 하나를 저장할 통장(+대출) 행으로 바꾼다. 온보딩과 설정 > 통장 추가에서 같이 쓴다. */
+export function draftToRecords(a: DraftAccount, id: string, order: number): { account: Account; loan?: Loan } {
+  const isDebt = a.subtype === 'debt'
+  const opening = isDebt ? 0 : (a.balance ?? 0)
+  const account: Account = {
+    id,
+    name: a.name.trim() || (isDebt ? '대출' : '통장'),
+    order,
+    kind: a.subtype === 'free' ? 'cash' : 'saving',
+    subtype: a.subtype,
+    productName: a.productName.trim() || undefined,
+    rate: a.rate ?? 0,
+    interestType: interestTypeOf(a),
+    openingBalance: opening,
+    balance: opening,
+    maturityDate: a.maturityDate || undefined,
+    status: 'active',
+    deletable: true,
+  }
+  if (!isDebt) return { account }
+  return {
+    account,
+    loan: {
+      accountId: id,
+      startPrincipal: a.balance ?? 0,
+      principal: a.balance ?? 0,
+      rate: a.rate ?? 0,
+      method: a.loanMethod,
+      monthlyPayment: loanMonthlyPayment(a) ?? 0,
+      remainingMonths: a.loanMethod === 'amortized' ? (a.loanMonths ?? undefined) : undefined,
+      totalInterestPaid: 0,
+      totalPrincipalPaid: 0,
+    },
+  }
+}
+
 /** 저장할 행들을 만든다 (DB에 쓰지 않는 순수 함수, 테스트용) */
 export function buildOnboardingRecords(d: OnboardingDraft, today: DateStr, newId: () => string = () => crypto.randomUUID()) {
   const cycle = cycleContaining(today, { payday: d.payday!, weekendAdjust: d.weekendAdjust })
@@ -49,36 +85,9 @@ export function buildOnboardingRecords(d: OnboardingDraft, today: DateStr, newId
   d.accounts.forEach((a, i) => {
     const id = newId()
     ids[a.id] = id
-    const isDebt = a.subtype === 'debt'
-    const opening = isDebt ? 0 : (a.balance ?? 0)
-    accounts.push({
-      id,
-      name: a.name.trim() || (isDebt ? '대출' : '통장'),
-      order: i + 2,
-      kind: a.subtype === 'free' ? 'cash' : 'saving',
-      subtype: a.subtype,
-      productName: a.productName.trim() || undefined,
-      rate: a.rate ?? 0,
-      interestType: interestTypeOf(a),
-      openingBalance: opening,
-      balance: opening,
-      maturityDate: a.maturityDate || undefined,
-      status: 'active',
-      deletable: true,
-    })
-    if (isDebt) {
-      loans.push({
-        accountId: id,
-        startPrincipal: a.balance ?? 0,
-        principal: a.balance ?? 0,
-        rate: a.rate ?? 0,
-        method: a.loanMethod,
-        monthlyPayment: loanMonthlyPayment(a) ?? 0,
-        remainingMonths: a.loanMethod === 'amortized' ? (a.loanMonths ?? undefined) : undefined,
-        totalInterestPaid: 0,
-        totalPrincipalPaid: 0,
-      })
-    }
+    const r = draftToRecords(a, id, i + 2)
+    accounts.push(r.account)
+    if (r.loan) loans.push(r.loan)
   })
 
   const allocationRule: AllocationRule = {

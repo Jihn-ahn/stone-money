@@ -3,6 +3,9 @@ import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { db } from './db/db'
 import HomePage from './home/HomePage'
 import TabLayout, { ComingSoon } from './layout/TabLayout'
+import AccountsPage from './settings/AccountsPage'
+import AllocationSettingsPage from './settings/AllocationSettingsPage'
+import SettingsPage from './settings/SettingsPage'
 import ExpenseFormPage from './ledger/ExpenseFormPage'
 import LedgerPage from './ledger/LedgerPage'
 import OnboardingPage from './onboarding/OnboardingPage'
@@ -37,7 +40,9 @@ export default function App() {
             <Route path="/ledger/new" element={<ExpenseFormPage />} />
             <Route path="/ledger/:id" element={<ExpenseFormPage />} />
             <Route path="/goals" element={<ComingSoon title="목표·통장" />} />
-            <Route path="/settings" element={<ComingSoon title="설정" />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/settings/allocation" element={<AllocationSettingsPage />} />
+            <Route path="/settings/accounts" element={<AccountsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

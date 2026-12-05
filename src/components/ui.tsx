@@ -169,9 +169,9 @@ export function Button({
 }) {
   const styles = {
     primary: 'bg-emerald-700 text-white hover:bg-emerald-800 disabled:bg-stone-300 disabled:text-stone-500',
-    secondary: 'border border-stone-300 bg-white text-stone-800 hover:bg-stone-50',
-    ghost: 'text-emerald-800 hover:bg-emerald-50',
-    danger: 'text-red-700 hover:bg-red-50',
+    secondary: 'border border-stone-300 bg-white text-stone-800 hover:bg-stone-50 disabled:opacity-40',
+    ghost: 'text-emerald-800 hover:bg-emerald-50 disabled:opacity-30',
+    danger: 'text-red-700 hover:bg-red-50 disabled:opacity-40',
   }[variant]
   return (
     <button type="button" className={`min-h-11 rounded-xl px-4 text-base font-medium transition ${styles} ${className}`} onClick={onClick} disabled={disabled}>

@@ -5,7 +5,7 @@ import type { UpdateDraft } from './OnboardingPage'
 
 const ADD_ORDER: SavingKind[] = ['installment', 'deposit', 'invest', 'emergency', 'debt']
 
-function AccountCard({ a, onChange, onRemove }: { a: DraftAccount; onChange: (a: DraftAccount) => void; onRemove: () => void }) {
+export function AccountCard({ a, onChange, onRemove }: { a: DraftAccount; onChange: (a: DraftAccount) => void; onRemove: () => void }) {
   const set = (patch: Partial<DraftAccount>) => onChange({ ...a, ...patch })
   const isDebt = a.subtype === 'debt'
   const payment = isDebt ? loanMonthlyPayment(a) : null
@@ -32,7 +32,7 @@ function AccountCard({ a, onChange, onRemove }: { a: DraftAccount; onChange: (a:
         <MoneyInput value={a.balance} onChange={(v) => set({ balance: v })} />
       </Field>
 
-      {a.subtype !== 'deposit' && (
+      {a.subtype !== 'deposit' && a.subtype !== 'free' && (
         <Field
           label={a.subtype === 'invest' ? '기대수익률 (연)' : '연이율'}
           hint={
