@@ -4,6 +4,7 @@ import { db } from './db/db'
 import TabLayout, { ComingSoon } from './layout/TabLayout'
 import OnboardingPage from './onboarding/OnboardingPage'
 import PaydayPage from './payday/PaydayPage'
+import SalaryChangePage from './payday/SalaryChangePage'
 
 /** 온보딩을 끝내지 않았으면 온보딩으로 보낸다 */
 function Gate({ children }: { children: React.ReactNode }) {
@@ -28,6 +29,7 @@ export default function App() {
           <Route element={<TabLayout />}>
             <Route path="/" element={<ComingSoon title="홈" />} />
             <Route path="/payday" element={<PaydayPage />} />
+            <Route path="/payday/salary" element={<SalaryChangePage />} />
             <Route path="/ledger" element={<ComingSoon title="가계부" />} />
             <Route path="/goals" element={<ComingSoon title="목표·통장" />} />
             <Route path="/settings" element={<ComingSoon title="설정" />} />

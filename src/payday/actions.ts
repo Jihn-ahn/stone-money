@@ -3,9 +3,10 @@
 import { db } from '../db/db'
 import type { Distribution } from '../db/types'
 import { planCycles } from '../lib/cycles'
-import type { DateStr } from '../lib/date'
+import { addDays, type DateStr } from '../lib/date'
 import { applyPayment } from '../lib/loan'
 import { formatWon } from '../lib/money'
+import { previewPaydayChange, type PaydayRule } from '../lib/payCycle'
 
 /** 오늘까지 필요한 급여 주기와 분배 목록을 만든다 (앱을 열 때마다 호출) */
 export async function ensureCycles(today: DateStr): Promise<void> {
@@ -76,6 +77,50 @@ export async function setDistributionChecked(id: string, checked: boolean): Prom
     await db.distributions.update(id, { checked, checkedAt: checked ? new Date().toISOString() : undefined })
     return null
   })
+}
+
+/**
+ * 이번 주기 월급과 통장별 금액을 바꾼다 (이번 주기만, 분배 규칙은 그대로).
+ * 체크한 항목이 있으면 잔액이 꼬이지 않게 바꾸지 않는다.
+ */
+export async function saveCycleAllocation(cycleId: DateStr, salary: number, amounts: Record<string, number>): Promise<string | null> {
+  return db.transaction('rw', [db.payCycles, db.distributions], async () => {
+    const existing = await db.distributions.where('cycleId').equals(cycleId).toArray()
+    if (existing.some((d) => d.checked)) return '체크한 항목이 있어요. 먼저 체크를 모두 취소한 뒤 바꿔 주세요.'
+    await db.payCycles.update(cycleId, { salary })
+    for (const [accountId, amount] of Object.entries(amounts)) {
+      const d = existing.find((x) => x.accountId === accountId)
+      if (d && amount === 0) await db.distributions.delete(d.id)
+      else if (d) await db.distributions.update(d.id, { amount })
+      else if (amount > 0) await db.distributions.add({ id: crypto.randomUUID(), cycleId, accountId, amount, checked: false })
+    }
+    return null
+  })
+}
+
+/**
+ * 월급일 변경: 이번 주기는 새 월급일 전날에 끝나고, 다음 주기부터 새 월급일을 쓴다.
+ */
+export async function changePayday(cycleId: DateStr, today: DateStr, rule: PaydayRule): Promise<void> {
+  await db.transaction('rw', [db.payCycles, db.salaryProfile], async () => {
+    const cycle = await db.payCycles.get(cycleId)
+    const profile = await db.salaryProfile.get('me')
+    if (!cycle || !profile) return
+    const preview = previewPaydayChange({ start: cycle.id, end: cycle.endDate }, today, rule)
+    const latest = profile.history.at(-1)!
+    const history = profile.history.filter((h) => h.effectiveFrom < preview.nextStart)
+    history.push({ effectiveFrom: preview.nextStart, netPay: latest.netPay, payday: rule.payday, weekendAdjust: rule.weekendAdjust })
+    await db.payCycles.update(cycleId, { endDate: preview.cycle.end })
+    await db.salaryProfile.update('me', { history })
+  })
+  await ensureCycles(today)
+}
+
+/** 이번만 다음 월급일 조정 (공휴일 등): 이번 주기는 그 전날에 끝난다. 그다음부터는 원래 월급일로 돌아간다. */
+export async function adjustNextPayday(cycleId: DateStr, nextPayday: DateStr, today: DateStr): Promise<void> {
+  if (nextPayday <= cycleId) return
+  await db.payCycles.update(cycleId, { endDate: addDays(nextPayday, -1) })
+  await ensureCycles(today)
 }
 
 /** [이번 달은 이미 나눴어요]: 남은 항목을 잔액 변화 없이 완료 처리 */

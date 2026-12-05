@@ -184,6 +184,28 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
   return <div className={`rounded-2xl bg-white p-4 shadow-sm ${className}`}>{children}</div>
 }
 
+/** 아래에서 올라오는 창 */
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-30 flex items-end bg-black/40" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-label={title}
+        className="mx-auto flex max-h-[90dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-t-2xl bg-stone-50 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold">{title}</h2>
+          <Button variant="ghost" onClick={onClose}>
+            닫기
+          </Button>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
 /** 비난하지 않는 안내 문구 목록 */
 export function Notice({ items, tone = 'warn' }: { items: string[]; tone?: 'warn' | 'info' }) {
   if (items.length === 0) return null

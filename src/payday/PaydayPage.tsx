@@ -2,12 +2,14 @@
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { Button, Card, Notice } from '../components/ui'
 import { db } from '../db/db'
 import type { Account, Distribution, PayCycle } from '../db/types'
 import { parseDate, todayKST, type DateStr } from '../lib/date'
 import { formatWon } from '../lib/money'
 import { markCyclePreApplied, setDistributionChecked } from './actions'
+import { NextPaydaySheet, PaydayChangeSheet } from './PaydaySheets'
 
 const short = (s: DateStr) => {
   const { month, day } = parseDate(s)
@@ -50,6 +52,7 @@ function CheckRow({ d, account, onToggle }: { d: Distribution; account?: Account
 export default function PaydayPage() {
   const today = todayKST()
   const [message, setMessage] = useState<string | null>(null)
+  const [sheet, setSheet] = useState<'payday' | 'next' | null>(null)
 
   const data = useLiveQuery(async () => {
     const cycles = await db.payCycles.orderBy('id').toArray()
@@ -59,11 +62,12 @@ export default function PaydayPage() {
     const ids = [current?.id, previous?.id].filter((x): x is string => !!x)
     const dists = await db.distributions.where('cycleId').anyOf(ids).toArray()
     const accounts = await db.accounts.toArray()
-    return { current, previous, dists, accounts: new Map(accounts.map((a) => [a.id, a])) }
+    const rule = (await db.salaryProfile.get('me'))?.history.at(-1)
+    return { current, previous, dists, accounts: new Map(accounts.map((a) => [a.id, a])), rule }
   }, [today])
 
   if (!data) return null
-  const { current, previous, dists, accounts } = data
+  const { current, previous, dists, accounts, rule } = data
   if (!current) {
     return (
       <>
@@ -112,6 +116,17 @@ export default function PaydayPage() {
           <span className="text-stone-600">이번 주기 월급</span>
           <span className="text-xl font-bold">{formatWon(current.salary)}</span>
         </div>
+        <div className="mt-2 flex flex-col">
+          <Link to="/payday/salary" className="flex min-h-11 items-center rounded-xl px-4 font-medium text-emerald-800 hover:bg-emerald-50">
+            월급 금액 바꾸기 (이번 주기만)
+          </Link>
+          <Button variant="ghost" className="text-left" onClick={() => setSheet('next')}>
+            다음 월급일 조정 (이번만)
+          </Button>
+          <Button variant="ghost" className="text-left" onClick={() => setSheet('payday')}>
+            월급일 변경
+          </Button>
+        </div>
       </Card>
 
       {current.isFirst && !allDone && !anyRealCheck && (
@@ -141,6 +156,11 @@ export default function PaydayPage() {
       </Card>
 
       {message && <Notice items={[message]} />}
+
+      {sheet === 'payday' && rule && (
+        <PaydayChangeSheet cycle={{ start: current.id, end: current.endDate }} today={today} rule={rule} onClose={() => setSheet(null)} />
+      )}
+      {sheet === 'next' && <NextPaydaySheet cycle={{ start: current.id, end: current.endDate }} today={today} onClose={() => setSheet(null)} />}
 
       {allDone && (
         <Card className="bg-emerald-50 text-center text-emerald-900">
