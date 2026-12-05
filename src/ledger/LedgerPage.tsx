@@ -10,6 +10,7 @@ import { categoryTotals, type CategoryTotal } from '../lib/expense'
 import { dailyBudget } from '../lib/ledger'
 import { formatWon } from '../lib/money'
 import { daysLeftInCycle } from '../lib/payCycle'
+import { ClosingCard } from './ClosingCard'
 import { FixedView } from './FixedView'
 
 const COLORS = ['#047857', '#0ea5e9', '#f59e0b', '#e11d48', '#8b5cf6', '#14b8a6', '#78716c', '#84cc16', '#f97316', '#64748b']
@@ -89,6 +90,7 @@ export default function LedgerPage() {
   return (
     <>
       <h1 className="text-2xl font-bold">가계부</h1>
+      <ClosingCard today={today} />
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {accounts.map((a) => (

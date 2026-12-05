@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { todayKST } from '../lib/date'
+import { autoCloseCycles } from '../ledger/closing'
 import { ensureCycles } from '../payday/actions'
 
 const TABS = [
@@ -15,7 +16,8 @@ const TABS = [
 
 export default function TabLayout() {
   useEffect(() => {
-    void ensureCycles(todayKST())
+    const today = todayKST()
+    void ensureCycles(today).then(() => autoCloseCycles(today))
   }, [])
 
   return (
