@@ -1,1 +1,10 @@
 @import "tailwindcss";
+
+html {
+  font-size: 16px;
+}
+
+body {
+  @apply bg-stone-100 text-stone-800 antialiased;
+  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}

@@ -151,6 +151,7 @@ erDiagram
 | lastBackupAt | 마지막 백업일 |
 | dismissedBanners | 닫은 배너 키 목록 (예: `fixedDue:항목id:2026-12-25`) |
 | onboardingStep | 온보딩 진행 단계 (끝나면 `done`) |
+| onboardingDraft | 온보딩 입력값 임시 저장본 (완료하면 실제 표들로 옮기고 지움) |
 | persistGranted | 저장소 보호 요청 결과 |
 
 ## 잔액 다시 계산 규칙 (검증 함수로 테스트)
