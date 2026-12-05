@@ -115,7 +115,7 @@ erDiagram
 |---|---|
 | id, date, memo, amount | |
 | kind | `'maturity'`(만기 이동) `'emergency'`(비상금 쓰기) `'closing'`(남은 생활비 이동) `'extraRepayment'`(추가 상환) `'adjust'`(실제 잔액 맞추기·평가액 업데이트) |
-| fromAccountId, toAccountId | `adjust`는 한쪽만 있음 |
+| fromAccountId, toAccountId | `adjust`는 `toAccountId`만 쓰고, amount에 차이 금액(음수 가능)을 기록 |
 | groupId | 만기 금액을 여러 통장에 나눠 옮길 때 같은 묶음 표시 |
 | option | 추가 상환 시 `'shortenTerm'` \| `'lowerPayment'` |
 
