@@ -23,6 +23,8 @@ export interface PayCycle {
   endDate: DateStr
   salary: number
   closed: boolean
+  /** 앱을 처음 시작한 주기 ([이번 달은 이미 나눴어요]를 보여준다) */
+  isFirst?: boolean
   closingAction?: { type: 'carryOver' | 'moveToSaving'; toAccountId?: string }
 }
 
@@ -69,6 +71,8 @@ export interface Distribution {
   amount: number
   checked: boolean
   checkedAt?: string
+  /** [이번 달은 이미 나눴어요]로 완료 처리: 잔액에 반영하지 않았다 */
+  preApplied?: boolean
   interestPart?: number
   principalPart?: number
 }

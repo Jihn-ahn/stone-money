@@ -31,6 +31,7 @@ describe('기록으로 잔액 다시 계산', () => {
       distributions: [
         { accountId: 'living', amount: 1_000_000, checked: true },
         { accountId: 'living', amount: 1_000_000, checked: false }, // 체크 안 함(또는 취소)
+        { accountId: 'living', amount: 1_000_000, checked: true, preApplied: true }, // '이미 나눴어요' → 반영 안 함
         { accountId: 'saving', amount: 500_000, checked: true },
       ],
       transactions: [

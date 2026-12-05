@@ -1,7 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { db } from './db/db'
+import TabLayout, { ComingSoon } from './layout/TabLayout'
 import OnboardingPage from './onboarding/OnboardingPage'
+import PaydayPage from './payday/PaydayPage'
 
 /** 온보딩을 끝내지 않았으면 온보딩으로 보낸다 */
 function Gate({ children }: { children: React.ReactNode }) {
@@ -17,22 +19,19 @@ function Gate({ children }: { children: React.ReactNode }) {
   return children
 }
 
-function HomePlaceholder() {
-  return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-3 p-6 text-center">
-      <h1 className="text-3xl font-bold">조각돈</h1>
-      <p className="text-stone-600">홈 화면은 다음 단계에서 만들어요.</p>
-    </main>
-  )
-}
-
 export default function App() {
   return (
     <HashRouter>
       <Gate>
         <Routes>
           <Route path="/onboarding/:step" element={<OnboardingPage />} />
-          <Route path="/" element={<HomePlaceholder />} />
+          <Route element={<TabLayout />}>
+            <Route path="/" element={<ComingSoon title="홈" />} />
+            <Route path="/payday" element={<PaydayPage />} />
+            <Route path="/ledger" element={<ComingSoon title="가계부" />} />
+            <Route path="/goals" element={<ComingSoon title="목표·통장" />} />
+            <Route path="/settings" element={<ComingSoon title="설정" />} />
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Gate>

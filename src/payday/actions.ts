@@ -1,0 +1,89 @@
+// 월급날: 주기 만들기, 이체 완료 체크/취소, [이번 달은 이미 나눴어요]
+
+import { db } from '../db/db'
+import type { Distribution } from '../db/types'
+import { planCycles } from '../lib/cycles'
+import type { DateStr } from '../lib/date'
+import { applyPayment } from '../lib/loan'
+import { formatWon } from '../lib/money'
+
+/** 오늘까지 필요한 급여 주기와 분배 목록을 만든다 (앱을 열 때마다 호출) */
+export async function ensureCycles(today: DateStr): Promise<void> {
+  await db.transaction('rw', [db.payCycles, db.distributions, db.salaryProfile, db.allocationRules], async () => {
+    const profile = await db.salaryProfile.get('me')
+    const rules = await db.allocationRules.toArray()
+    if (!profile || rules.length === 0) return
+    const last = (await db.payCycles.orderBy('id').last()) ?? null
+    const planned = planCycles(today, last ? { start: last.id, end: last.endDate } : null, profile.history, rules)
+    for (const p of planned) {
+      await db.payCycles.add({ id: p.cycle.start, endDate: p.cycle.end, salary: p.salary, closed: false, isFirst: p.isFirst || undefined })
+      await db.distributions.bulkAdd(
+        p.items.map((i) => ({ id: crypto.randomUUID(), cycleId: p.cycle.start, accountId: i.accountId, amount: i.amount, checked: false })),
+      )
+    }
+  })
+}
+
+/**
+ * 이체 완료 체크/취소. 통장 잔액(대출은 남은 원금)에 반영하거나 되돌린다.
+ * 문제가 있으면 안내 문구를 돌려준다.
+ */
+export async function setDistributionChecked(id: string, checked: boolean): Promise<string | null> {
+  return db.transaction('rw', [db.distributions, db.accounts, db.loans], async () => {
+    const d = await db.distributions.get(id)
+    if (!d || d.checked === checked) return null
+    const account = await db.accounts.get(d.accountId)
+    if (!account) return '통장을 찾을 수 없어요.'
+
+    if (!checked && d.preApplied) {
+      await db.distributions.update(id, { checked: false, preApplied: undefined, checkedAt: undefined })
+      return null
+    }
+
+    if (account.subtype === 'debt') {
+      const loan = await db.loans.get(account.id)
+      if (!loan) return '대출 정보를 찾을 수 없어요.'
+      if (checked) {
+        const step = applyPayment(loan.principal, loan.rate, d.amount)
+        await db.loans.update(loan.accountId, {
+          principal: step.newPrincipal,
+          totalInterestPaid: loan.totalInterestPaid + step.interestPart,
+          totalPrincipalPaid: loan.totalPrincipalPaid + step.principalPart,
+        })
+        await db.distributions.update(id, {
+          checked: true,
+          checkedAt: new Date().toISOString(),
+          interestPart: step.interestPart,
+          principalPart: step.principalPart,
+        })
+      } else {
+        const interest = d.interestPart ?? 0
+        const principal = d.principalPart ?? 0
+        await db.loans.update(loan.accountId, {
+          principal: loan.principal + principal,
+          totalInterestPaid: loan.totalInterestPaid - interest,
+          totalPrincipalPaid: loan.totalPrincipalPaid - principal,
+        })
+        await db.distributions.update(id, { checked: false, checkedAt: undefined, interestPart: undefined, principalPart: undefined })
+      }
+      return null
+    }
+
+    if (!checked && account.kind === 'cash' && account.balance < d.amount) {
+      return `${account.name}에서 이미 ${formatWon(d.amount - account.balance)}을 써서 체크를 취소할 수 없어요.`
+    }
+    await db.accounts.update(account.id, { balance: account.balance + (checked ? d.amount : -d.amount) })
+    await db.distributions.update(id, { checked, checkedAt: checked ? new Date().toISOString() : undefined })
+    return null
+  })
+}
+
+/** [이번 달은 이미 나눴어요]: 남은 항목을 잔액 변화 없이 완료 처리 */
+export async function markCyclePreApplied(cycleId: DateStr): Promise<void> {
+  const now = new Date().toISOString()
+  await db.distributions
+    .where('cycleId')
+    .equals(cycleId)
+    .filter((d: Distribution) => !d.checked)
+    .modify({ checked: true, preApplied: true, checkedAt: now })
+}

@@ -42,6 +42,7 @@ erDiagram
 | endDate | 주기 마지막 날 (다음 월급일 전날) |
 | salary | 이번 주기 월급액 (이번 주기만 수정 가능) |
 | closed | 주기 마감 처리 여부 |
+| isFirst | 앱을 처음 시작한 주기 |
 | closingAction | `'carryOver'` \| `'moveToSaving'` + 옮긴 통장 (마감 기록) |
 
 ### accounts
@@ -84,6 +85,7 @@ erDiagram
 | id, cycleId, accountId | |
 | amount | 이번 주기 이 통장에 넣을 금액 (주기 시작 시 규칙에서 복사, 이번 주기만 수정 가능) |
 | checked, checkedAt | 이체 완료 체크 / 시각. 체크 취소하면 반영 금액을 되돌림 |
+| preApplied | [이번 달은 이미 나눴어요]로 완료 처리 → 잔액에 반영하지 않음 |
 | interestPart, principalPart | 대출 통장일 때 체크 순간 계산한 이자/원금 상환분 (취소할 때 그대로 되돌리기 위해 저장) |
 
 ### fixedExpenses

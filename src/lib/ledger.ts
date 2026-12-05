@@ -18,7 +18,8 @@ export function spendShortfall(balance: number, amount: number): number {
 export type TransferKind = 'maturity' | 'emergency' | 'closing' | 'extraRepayment' | 'adjust'
 
 export interface BalanceSources {
-  distributions: { accountId: string; amount: number; checked: boolean; principalPart?: number }[]
+  /** preApplied: [이미 나눴어요]로 완료 처리한 항목은 잔액에 반영하지 않는다 */
+  distributions: { accountId: string; amount: number; checked: boolean; preApplied?: boolean; principalPart?: number }[]
   transactions: { accountId: string; amount: number }[]
   /** adjust(잔액 맞추기)는 toAccountId에 차이 금액(음수 가능)을 기록한다 */
   transfers: { kind: TransferKind; fromAccountId: string | null; toAccountId: string | null; amount: number }[]
@@ -34,7 +35,7 @@ export function computeBalance(
 ): number {
   const id = account.id
   let balance = account.openingBalance
-  for (const d of s.distributions) if (d.accountId === id && d.checked) balance += d.amount
+  for (const d of s.distributions) if (d.accountId === id && d.checked && !d.preApplied) balance += d.amount
   for (const e of s.extraIncomes) for (const sp of e.splits) if (sp.accountId === id) balance += sp.amount
   for (const t of s.transfers) {
     if (t.toAccountId === id) balance += t.amount
@@ -49,7 +50,7 @@ export function computeBalance(
 export function computeLoanPrincipal(loan: { accountId: string; startPrincipal: number }, s: BalanceSources): number {
   const id = loan.accountId
   let principal = loan.startPrincipal
-  for (const d of s.distributions) if (d.accountId === id && d.checked) principal -= d.principalPart ?? 0
+  for (const d of s.distributions) if (d.accountId === id && d.checked && !d.preApplied) principal -= d.principalPart ?? 0
   for (const t of s.transfers) {
     if (t.toAccountId !== id) continue
     if (t.kind === 'extraRepayment') principal -= t.amount
