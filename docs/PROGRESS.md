@@ -9,10 +9,10 @@
 
 - 2단계(확정, 2026-12-05): 화면 흐름도 `docs/SCREENS.md`, 데이터 모델 `docs/DATA_MODEL.md`
 
-- 3단계(일부, 2026-12-05): 빈 앱(Vite 8 + React 19 + TypeScript + Tailwind 4) 생성, 로컬 빌드·실행 확인, 배포 워크플로 `.github/workflows/deploy.yml` 작성 — 푸시·배포 대기
+- 3단계(2026-12-05): 빈 앱(Vite 8 + React 19 + TypeScript + Tailwind 4) 생성, 배포 워크플로 `.github/workflows/deploy.yml`, 저장소 Pages 소스 = GitHub Actions. 푸시 후 자동 배포 성공, `https://jihn-ahn.github.io/stone-money/` 에서 열림 확인 (휴대폰 확인은 사용자)
 
 ## 다음 할 일
-- 3단계 마무리: 저장소 Pages 설정(소스 = GitHub Actions), 푸시 후 배포 성공 확인, 휴대폰에서 열어보기
+- 배포 로그 경고: actions/checkout·setup-node v4가 Node 20 기반이라 경고가 뜸(배포는 정상). 다음 워크플로 수정 때 최신 버전으로 올리기
 - 4단계: 핵심 계산 로직 순수 함수 + Vitest 테스트
 
 ## 이름과 주소
