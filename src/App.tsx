@@ -2,6 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { db } from './db/db'
 import TabLayout, { ComingSoon } from './layout/TabLayout'
+import ExpenseFormPage from './ledger/ExpenseFormPage'
+import LedgerPage from './ledger/LedgerPage'
 import OnboardingPage from './onboarding/OnboardingPage'
 import PaydayPage from './payday/PaydayPage'
 import SalaryChangePage from './payday/SalaryChangePage'
@@ -30,7 +32,9 @@ export default function App() {
             <Route path="/" element={<ComingSoon title="홈" />} />
             <Route path="/payday" element={<PaydayPage />} />
             <Route path="/payday/salary" element={<SalaryChangePage />} />
-            <Route path="/ledger" element={<ComingSoon title="가계부" />} />
+            <Route path="/ledger" element={<LedgerPage />} />
+            <Route path="/ledger/new" element={<ExpenseFormPage />} />
+            <Route path="/ledger/:id" element={<ExpenseFormPage />} />
             <Route path="/goals" element={<ComingSoon title="목표·통장" />} />
             <Route path="/settings" element={<ComingSoon title="설정" />} />
           </Route>
