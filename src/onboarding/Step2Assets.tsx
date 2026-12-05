@@ -118,7 +118,8 @@ export default function Step2Assets({ draft, update }: { draft: OnboardingDraft;
         </Field>
       </Card>
 
-      {draft.accounts.map((a) => (
+      {/* 프리셋이 자동으로 만든 통장은 '지금 가진 돈'이 아니라서 여기 보이지 않는다 */}
+      {draft.accounts.filter((a) => !a.auto).map((a) => (
         <AccountCard key={a.id} a={a} onChange={(next) => setAccount(a.id, next)} onRemove={() => remove(a.id)} />
       ))}
 

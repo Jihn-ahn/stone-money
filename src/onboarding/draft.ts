@@ -6,13 +6,17 @@ import { amortizedPayment } from '../lib/loan'
 import { formatWon } from '../lib/money'
 import { cycleContaining } from '../lib/payCycle'
 import type { DateStr } from '../lib/date'
-import type { PresetId } from '../lib/allocation'
+import { presetAmounts, validateAllocation, type AccountSubtype, type PresetId, type PresetRole } from '../lib/allocation'
 
 export type SavingKind = 'installment' | 'deposit' | 'invest' | 'emergency' | 'debt'
+/** 온보딩에서 만드는 통장 종류 (자유 통장은 프리셋·분배 단계에서 생긴다) */
+export type DraftKind = SavingKind | 'free'
 
 export interface DraftAccount {
   id: string
-  subtype: SavingKind
+  subtype: DraftKind
+  /** 프리셋이 자동으로 만든 통장 (프리셋을 바꾸면 다시 만든다) */
+  auto?: boolean
   name: string
   productName: string
   rate: number | null
@@ -50,6 +54,8 @@ export interface OnboardingDraft {
   annualFixed: DraftAnnualFixed[]
   lumpSum: number | null
   preset?: PresetId
+  /** 분배 금액: 'living', 'fixed', 또는 통장 id → 금액 */
+  allocation: Record<string, number | null>
 }
 
 export const emptyDraft = (): OnboardingDraft => ({
@@ -64,24 +70,27 @@ export const emptyDraft = (): OnboardingDraft => ({
   annualFixed: [],
   lumpSum: null,
   preset: undefined,
+  allocation: {},
 })
 
-export const SAVING_LABELS: Record<SavingKind, string> = {
+export const SAVING_LABELS: Record<DraftKind, string> = {
   installment: '적금',
   deposit: '예금',
   invest: '투자',
   emergency: '비상금',
   debt: '대출',
+  free: '자유',
 }
 
-export function newDraftAccount(subtype: SavingKind): DraftAccount {
+export function newDraftAccount(subtype: DraftKind, auto = false): DraftAccount {
   return {
     id: crypto.randomUUID(),
     subtype,
+    auto,
     name: subtype === 'debt' ? '' : `${SAVING_LABELS[subtype]} 통장`,
     productName: '',
-    rate: null,
-    balance: null,
+    rate: subtype === 'emergency' || subtype === 'free' || auto ? 0 : null,
+    balance: auto || subtype === 'free' ? 0 : null,
     maturityDate: '',
     loanMethod: 'amortized',
     loanMonths: null,
@@ -157,6 +166,90 @@ export function checkStep3(d: OnboardingDraft, today: DateStr): string[] {
   const total = draftFixedTotal(d, today)
   if (d.netPay && total > d.netPay) {
     issues.push(`고정비 합계가 월 실수령액보다 ${formatWon(total - d.netPay)} 많아요. 금액을 다시 확인해 주세요.`)
+  }
+  return issues
+}
+
+// ── 프리셋과 분배 ────────────────────────────────────────
+
+export interface AllocationRow {
+  key: string // 'living' | 'fixed' | 통장 id
+  subtype: AccountSubtype
+  name: string
+}
+
+/** 월 분배 목록에 나오는 통장 (예금은 목돈 통장이라 제외) */
+export function allocationRows(d: OnboardingDraft): AllocationRow[] {
+  return [
+    { key: 'living', subtype: 'living', name: '생활비 통장' },
+    { key: 'fixed', subtype: 'fixed', name: '고정비 통장' },
+    ...d.accounts.filter((a) => a.subtype !== 'deposit').map((a) => ({ key: a.id, subtype: a.subtype, name: a.name || SAVING_LABELS[a.subtype] })),
+  ]
+}
+
+export function draftLoanMinimums(d: OnboardingDraft): Record<string, number> {
+  const result: Record<string, number> = {}
+  for (const a of d.accounts) if (a.subtype === 'debt') result[a.id] = loanMonthlyPayment(a) ?? 0
+  return result
+}
+
+const PRESET_ROLES: Exclude<PresetRole, 'living'>[] = ['installment', 'invest', 'emergency', 'free']
+
+/**
+ * 프리셋 고르기: 필요한 통장이 없으면 자동으로 만들고(이전 프리셋이 만든 통장은 정리), 분배 금액을 채운다.
+ * 이미 등록한 같은 종류 통장이 있으면 첫 번째 통장을 쓴다.
+ */
+export function applyPreset(d: OnboardingDraft, id: PresetId, today: DateStr): OnboardingDraft {
+  const fixed = draftFixedTotal(d, today)
+  const loanMins = draftLoanMinimums(d)
+  const loanTotal = Object.values(loanMins).reduce((s, v) => s + v, 0)
+  const result = presetAmounts(id, { netPay: d.netPay ?? 0, fixedTotal: fixed, loanMinimumTotal: loanTotal })
+
+  const accounts = d.accounts.filter((a) => !a.auto)
+  const allocation: Record<string, number | null> = { living: 0, fixed }
+  for (const a of accounts) allocation[a.id] = a.subtype === 'debt' ? loanMins[a.id] : 0
+  if (!result.ok) return { ...d, preset: id, accounts, allocation }
+
+  allocation.living = result.amounts.living
+  for (const role of PRESET_ROLES) {
+    const amount = result.amounts[role]
+    let target = accounts.find((a) => a.subtype === role)
+    if (!target && amount > 0) {
+      target = newDraftAccount(role, true)
+      accounts.push(target)
+    }
+    if (target) allocation[target.id] = amount
+  }
+  return { ...d, preset: id, accounts, allocation }
+}
+
+export function checkStep4(d: OnboardingDraft, today: DateStr): string[] {
+  if (!d.preset) return ['시작할 프리셋을 하나 골라 주세요.']
+  const loanTotal = Object.values(draftLoanMinimums(d)).reduce((s, v) => s + v, 0)
+  const r = presetAmounts(d.preset, { netPay: d.netPay ?? 0, fixedTotal: draftFixedTotal(d, today), loanMinimumTotal: loanTotal })
+  if (!r.ok) return [`고정비와 대출 상환액을 합하면 월급보다 ${formatWon(r.shortBy)} 많아요. 이전 단계에서 금액을 확인해 주세요.`]
+  return []
+}
+
+export function draftAllocationResult(d: OnboardingDraft, today: DateStr) {
+  return validateAllocation({
+    netPay: d.netPay ?? 0,
+    items: allocationRows(d).map((r) => ({ accountId: r.key, subtype: r.subtype, amount: d.allocation[r.key] ?? 0 })),
+    fixedTotal: draftFixedTotal(d, today),
+    loanMinimums: draftLoanMinimums(d),
+    minLivingCost: 0, // 온보딩에서 정한 생활비가 최소 생활비의 기본값이 된다
+  })
+}
+
+export function checkStep5(d: OnboardingDraft, today: DateStr): string[] {
+  const r = draftAllocationResult(d, today)
+  const issues: string[] = []
+  if (r.remaining > 0) issues.push(`아직 ${formatWon(r.remaining)}이 남았어요. 남은 돈도 통장에 나눠 주세요.`)
+  if (r.remaining < 0) issues.push(`${formatWon(-r.remaining)}을 초과했어요. 금액을 조금 줄여 주세요.`)
+  const names = Object.fromEntries(allocationRows(d).map((row) => [row.key, row.name]))
+  for (const e of r.errors) {
+    if (e.type === 'fixedTooLow') issues.push(`고정비 통장에는 고정비 합계만큼은 넣어야 해요. (${formatWon(e.shortBy)} 부족)`)
+    if (e.type === 'loanTooLow') issues.push(`${names[e.accountId]}: 월 상환액보다 ${formatWon(e.shortBy)} 적어요.`)
   }
   return issues
 }

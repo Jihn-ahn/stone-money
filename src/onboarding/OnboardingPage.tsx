@@ -5,10 +5,14 @@ import { Navigate, useNavigate, useParams } from 'react-router'
 import { Button, Notice } from '../components/ui'
 import { db, getSettings } from '../db/db'
 import { todayKST } from '../lib/date'
-import { checkStep1, checkStep2, checkStep3, emptyDraft, type OnboardingDraft } from './draft'
+import { checkStep1, checkStep2, checkStep3, checkStep4, checkStep5, emptyDraft, type OnboardingDraft } from './draft'
+import { finishOnboarding } from './finish'
 import Step1Salary from './Step1Salary'
 import Step2Assets from './Step2Assets'
 import Step3Fixed from './Step3Fixed'
+import Step4Preset from './Step4Preset'
+import Step5Allocation from './Step5Allocation'
+import Step6Summary from './Step6Summary'
 
 const STEP_TITLES = ['월급 정보', '지금 가진 돈', '고정비', '프리셋', '분배 설정', '요약 확인']
 const LAST_STEP = STEP_TITLES.length
@@ -20,10 +24,12 @@ export default function OnboardingPage() {
   const navigate = useNavigate()
   const [draft, setDraft] = useState<OnboardingDraft | null>(null)
   const [issues, setIssues] = useState<string[]>([])
+  const [saving, setSaving] = useState(false)
   const today = todayKST()
 
   useEffect(() => {
-    void getSettings().then((s) => setDraft(s.onboardingDraft ?? emptyDraft()))
+    // 예전에 저장한 임시본에 새로 생긴 칸이 없을 수 있어 기본값과 합친다
+    void getSettings().then((s) => setDraft({ ...emptyDraft(), ...s.onboardingDraft }))
   }, [])
 
   // 입력할 때마다 임시 저장 → 중간에 앱을 닫아도 이어서 할 수 있다
@@ -45,9 +51,23 @@ export default function OnboardingPage() {
   }
 
   const goNext = async () => {
-    const found = step === 1 ? checkStep1(draft) : step === 2 ? checkStep2(draft) : step === 3 ? checkStep3(draft, today) : []
+    const checks = [checkStep1(draft), checkStep2(draft), checkStep3(draft, today), checkStep4(draft, today), checkStep5(draft, today)]
+    // 앞 단계 값을 나중에 고쳤을 수도 있어서 지금 단계까지 모두 다시 확인한다
+    const found = checks.slice(0, step).flat()
     setIssues(found)
     if (found.length > 0) return
+    if (step === LAST_STEP) {
+      setSaving(true)
+      try {
+        await finishOnboarding(draft, today)
+        navigate('/', { replace: true })
+      } catch {
+        setIssues(['저장하지 못했어요. 다시 한 번 눌러 주세요.'])
+      } finally {
+        setSaving(false)
+      }
+      return
+    }
     await db.settings.update('app', { onboardingStep: step + 1 })
     navigate(`/onboarding/${step + 1}`)
   }
@@ -70,7 +90,9 @@ export default function OnboardingPage() {
         {step === 1 && <Step1Salary draft={draft} update={update} today={today} />}
         {step === 2 && <Step2Assets draft={draft} update={update} />}
         {step === 3 && <Step3Fixed draft={draft} update={update} today={today} />}
-        {step >= 4 && <p className="rounded-2xl bg-white p-4 text-stone-600">이 단계는 다음 작업에서 만들어요.</p>}
+        {step === 4 && <Step4Preset draft={draft} update={update} today={today} />}
+        {step === 5 && <Step5Allocation draft={draft} update={update} today={today} />}
+        {step === 6 && <Step6Summary draft={draft} today={today} />}
       </main>
 
       <footer className="sticky bottom-0 flex flex-col gap-2 bg-stone-100/95 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur">
@@ -81,11 +103,9 @@ export default function OnboardingPage() {
               이전
             </Button>
           )}
-          {step < 4 && (
-            <Button className="flex-[2]" onClick={() => void goNext()}>
-              다음
-            </Button>
-          )}
+          <Button className="flex-[2]" disabled={saving} onClick={() => void goNext()}>
+            {step === LAST_STEP ? (saving ? '저장하는 중…' : '완료하고 시작하기') : '다음'}
+          </Button>
         </div>
       </footer>
     </div>
