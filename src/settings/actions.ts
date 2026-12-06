@@ -1,7 +1,7 @@
-// 설정 > 분배 설정, 통장 관리, 고정비·연간 지출, 지출 카테고리: 저장 동작
+// 설정 > 분배 설정, 통장 관리, 고정비·연간 지출, 지출 카테고리, 기본 설정: 저장 동작
 
-import { db } from '../db/db'
-import type { Account, FixedExpense } from '../db/types'
+import { db, getSettings } from '../db/db'
+import type { Account, FixedExpense, Settings } from '../db/types'
 import { entryAt } from '../lib/cycles'
 import { categoryDeleteBlock, checkCategoryName, cycleFixedTotal, fixedOverPay, syncPlan } from '../lib/fixedSettings'
 import type { Cycle } from '../lib/payCycle'
@@ -172,5 +172,26 @@ export async function deleteCategory(id: string): Promise<string | null> {
     await db.transactions.where('categoryId').equals(id).modify({ categoryId: fallback.id })
     await db.categories.delete(id)
     return null
+  })
+}
+
+// ── 기본 설정 ──
+
+export async function saveMinLivingCost(value: number): Promise<void> {
+  await db.salaryProfile.update('me', { minLivingCost: value })
+}
+
+/** 남은 생활비 기본 처리 방식. undefined면 매번 묻는다. */
+export async function saveClosingDefault(rule: Settings['closingDefault']): Promise<void> {
+  await getSettings()
+  await db.settings.update('app', { closingDefault: rule })
+}
+
+/** 데이터 전체 삭제: 모든 표를 비우고 처음 실행 상태(온보딩 1단계)로 돌아간다. 저장소 보호 결과만 남긴다. */
+export async function resetAllData(): Promise<void> {
+  await db.transaction('rw', db.tables, async () => {
+    const persistGranted = (await db.settings.get('app'))?.persistGranted
+    await Promise.all(db.tables.map((t) => t.clear()))
+    await db.settings.put({ id: 'app', onboardingStep: 1, dismissedBanners: [], persistGranted })
   })
 }

@@ -1,4 +1,4 @@
-// 설정: 분배·월급 변경 적용, 통장 순서 바꾸기, 통장 삭제 조건
+// 설정: 분배·월급 변경 적용, 통장 순서 바꾸기, 통장 삭제 조건, 최소 생활비, 전체 삭제 확인
 
 import type { DateStr } from './date'
 
@@ -45,3 +45,14 @@ export function accountDeleteBlock(input: { name: string; deletable: boolean; ru
   if (input.openTransfer > 0) return '이번 주기에 아직 체크하지 않은 이체가 있어요. 분배 설정에서 [이번 주기부터]로 0원으로 바꾼 뒤 지워 주세요.'
   return null
 }
+
+/** 최소 생활비 검사: 월 실수령액보다 크면 저장하지 않는다 */
+export function checkMinLivingCost(value: number | null, netPay: number): string | null {
+  if (value === null) return '최소 생활비를 적어 주세요. (없으면 0)'
+  if (netPay > 0 && value > netPay) return '최소 생활비가 월 실수령액보다 많아요.'
+  return null
+}
+
+/** 데이터 전체 삭제 확인 문구 */
+export const RESET_PHRASE = '전체 삭제'
+export const resetPhraseOk = (input: string) => input.trim() === RESET_PHRASE

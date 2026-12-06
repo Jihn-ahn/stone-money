@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accountDeleteBlock, historyWithNetPay, moveInOrder, rulesWith } from './settings'
+import { accountDeleteBlock, checkMinLivingCost, historyWithNetPay, moveInOrder, resetPhraseOk, rulesWith } from './settings'
 
 const h = [
   { effectiveFrom: '2026-11-25', netPay: 2_500_000, payday: 25, weekendAdjust: true },
@@ -49,5 +49,19 @@ describe('통장 삭제 조건', () => {
     expect(accountDeleteBlock({ ...ok, ruleAmount: 100_000 })).toContain('0원으로 바꾼 뒤')
     expect(accountDeleteBlock({ ...ok, openTransfer: 100_000 })).toContain('이번 주기')
     expect(accountDeleteBlock(ok)).toBeNull()
+  })
+})
+
+describe('기본 설정', () => {
+  it('최소 생활비는 비울 수 없고 실수령액보다 클 수 없다', () => {
+    expect(checkMinLivingCost(null, 2_500_000)).not.toBeNull()
+    expect(checkMinLivingCost(2_600_000, 2_500_000)).toBe('최소 생활비가 월 실수령액보다 많아요.')
+    expect(checkMinLivingCost(0, 2_500_000)).toBeNull()
+    expect(checkMinLivingCost(800_000, 2_500_000)).toBeNull()
+  })
+  it("전체 삭제는 '전체 삭제'를 그대로 적어야 한다", () => {
+    expect(resetPhraseOk(' 전체 삭제 ')).toBe(true)
+    expect(resetPhraseOk('전체삭제')).toBe(false)
+    expect(resetPhraseOk('')).toBe(false)
   })
 })
