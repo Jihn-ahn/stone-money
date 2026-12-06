@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { amortizedPayment, applyPayment, monthlyInterest, payoffPlan } from './loan'
+import { amortizedPayment, applyPayment, monthlyInterest, payoffPlan, extraRepaymentOptions, monthlyExtraEffect } from './loan'
 
 describe('원리금균등 월 상환액', () => {
   it('100만 원, 연 12%, 12개월 → 88,849원 (원 단위 올림)', () => {
@@ -51,5 +51,22 @@ describe('예상 완납', () => {
 
   it('이자보다 적게 갚으면 끝나지 않는다', () => {
     expect(payoffPlan(5_000_000, 2.4, 10_000)).toBeNull()
+  })
+})
+
+describe('추가 상환 비교', () => {
+  it('이율 0: 30만 원 추가 상환 → 기간 3개월 단축 또는 월 25,000원 감소', () => {
+    const r = extraRepaymentOptions(1_200_000, 0, 100_000, 300_000)!
+    expect(r.shortenTerm).toMatchObject({ monthsSaved: 3, newMonths: 9, newPayment: 100_000, interestSaved: 0 })
+    expect(r.lowerPayment).toMatchObject({ paymentDrop: 25_000, newPayment: 75_000, newMonths: 12, interestSaved: 0 })
+  })
+  it('이자가 있으면 기간 단축이 이자를 더 아낀다', () => {
+    const r = extraRepaymentOptions(1_000_000, 12, 88_849, 300_000)!
+    expect(r.shortenTerm.newMonths).toBeLessThan(12)
+    expect(r.shortenTerm.interestSaved).toBeGreaterThan(r.lowerPayment.interestSaved)
+    expect(r.lowerPayment.interestSaved).toBeGreaterThan(0)
+  })
+  it('매달 5만 원 더 갚으면 4개월 빨리 끝난다', () => {
+    expect(monthlyExtraEffect(1_200_000, 0, 100_000, 50_000)).toEqual({ monthsSaved: 4, interestSaved: 0, months: 8 })
   })
 })

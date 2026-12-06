@@ -44,3 +44,52 @@ export function payoffPlan(principal: number, annualRatePct: number, payment: nu
   }
   return { months, totalInterest }
 }
+
+export interface ExtraRepaymentOption {
+  /** 줄어드는 개월 수 (기간 단축) */
+  monthsSaved: number
+  /** 줄어드는 월 상환액 (월 상환액 감소) */
+  paymentDrop: number
+  newPayment: number
+  newMonths: number
+  /** 아끼는 이자 */
+  interestSaved: number
+}
+
+/**
+ * 일시 추가 상환: 남은 원금에서 extra를 뺀 뒤
+ * [기간 단축] 월 상환액은 그대로 / [월 상환액 감소] 남은 개월 수는 그대로.
+ * 지금 상환액으로 끝나지 않으면 null.
+ */
+export function extraRepaymentOptions(principal: number, annualRatePct: number, payment: number, extra: number) {
+  const base = payoffPlan(principal, annualRatePct, payment)
+  if (!base) return null
+  const left = Math.max(0, principal - extra)
+  const shorter = payoffPlan(left, annualRatePct, payment) ?? { months: 0, totalInterest: 0 }
+  const newPayment = left > 0 ? amortizedPayment(left, annualRatePct, base.months) : 0
+  const lower = left > 0 ? (payoffPlan(left, annualRatePct, newPayment) ?? { months: base.months, totalInterest: 0 }) : { months: 0, totalInterest: 0 }
+  const shortenTerm: ExtraRepaymentOption = {
+    monthsSaved: base.months - shorter.months,
+    paymentDrop: 0,
+    newPayment: payment,
+    newMonths: shorter.months,
+    interestSaved: base.totalInterest - shorter.totalInterest,
+  }
+  const lowerPayment: ExtraRepaymentOption = {
+    monthsSaved: base.months - lower.months,
+    paymentDrop: payment - newPayment,
+    newPayment,
+    newMonths: lower.months,
+    interestSaved: base.totalInterest - lower.totalInterest,
+  }
+  return { shortenTerm, lowerPayment }
+}
+
+/** 매달 extraMonthly를 더 갚으면 몇 개월 빨리 끝나고 이자를 얼마 아끼는지 */
+export function monthlyExtraEffect(principal: number, annualRatePct: number, payment: number, extraMonthly: number) {
+  const base = payoffPlan(principal, annualRatePct, payment)
+  const faster = payoffPlan(principal, annualRatePct, payment + extraMonthly)
+  if (!faster) return null
+  if (!base) return { monthsSaved: null, interestSaved: null, months: faster.months }
+  return { monthsSaved: base.months - faster.months, interestSaved: base.totalInterest - faster.totalInterest, months: faster.months }
+}
