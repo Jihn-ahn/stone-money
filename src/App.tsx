@@ -5,6 +5,7 @@ import HomePage from './home/HomePage'
 import TabLayout, { ComingSoon } from './layout/TabLayout'
 import AccountsPage from './settings/AccountsPage'
 import AllocationSettingsPage from './settings/AllocationSettingsPage'
+import BackupPage from './settings/BackupPage'
 import BasicSettingsPage from './settings/BasicSettingsPage'
 import CategoriesPage from './settings/CategoriesPage'
 import FixedSettingsPage from './settings/FixedSettingsPage'
@@ -49,6 +50,7 @@ export default function App() {
             <Route path="/settings/fixed" element={<FixedSettingsPage />} />
             <Route path="/settings/categories" element={<CategoriesPage />} />
             <Route path="/settings/basic" element={<BasicSettingsPage />} />
+            <Route path="/settings/backup" element={<BackupPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

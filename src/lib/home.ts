@@ -105,7 +105,7 @@ export function buildBanners(i: BannerInput): Banner[] {
     list.push({
       key: `backup:${i.backupBase.never ? 'never' : i.backupBase.date}`,
       priority: 6,
-      to: '/settings',
+      to: '/settings/backup',
       text: i.backupBase.never ? '아직 백업한 적이 없어요. 데이터를 파일로 저장해 두세요' : '마지막 백업 후 14일이 지났어요',
     })
   }

@@ -8,7 +8,7 @@ const MENU: { to: string | null; title: string; desc: string }[] = [
   { to: '/settings/fixed', title: '고정비·연간 지출 관리', desc: '매달 고정비·연간 지출 항목 추가·수정·삭제' },
   { to: '/settings/categories', title: '지출 카테고리 관리', desc: '카테고리 추가·이름 바꾸기·삭제·순서' },
   { to: '/settings/basic', title: '기본 설정', desc: '월급일, 최소 생활비, 남은 생활비 처리 방식, 데이터 삭제' },
-  { to: null, title: '백업·복원', desc: '다음 단계에서 만들어요' },
+  { to: '/settings/backup', title: '백업·복원', desc: '데이터를 파일로 저장하고 되돌리기' },
 ]
 
 export default function SettingsPage() {
