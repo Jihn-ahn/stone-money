@@ -1,7 +1,7 @@
 // 하단 탭 틀: [홈] [월급날] [가계부] [목표·통장] [설정]
 
 import { useEffect } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { todayKST } from '../lib/date'
 import { autoCloseCycles } from '../ledger/closing'
 import { ensureCycles } from '../payday/actions'
@@ -15,6 +15,8 @@ const TABS = [
 ]
 
 export default function TabLayout() {
+  // 통장 상세(#/accounts/...)는 목표·통장 탭 안의 화면이다
+  const inAccounts = useLocation().pathname.startsWith('/accounts')
   useEffect(() => {
     const today = todayKST()
     void ensureCycles(today).then(() => autoCloseCycles(today))
@@ -33,7 +35,7 @@ export default function TabLayout() {
                 to={t.to}
                 end={t.to === '/'}
                 className={({ isActive }) =>
-                  `flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'font-semibold text-emerald-700' : 'text-stone-500'}`
+                  `flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs ${isActive || (inAccounts && t.to === '/goals') ? 'font-semibold text-emerald-700' : 'text-stone-500'}`
                 }
               >
                 <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round" aria-hidden>
@@ -46,15 +48,5 @@ export default function TabLayout() {
         </ul>
       </nav>
     </div>
-  )
-}
-
-/** 아직 만들지 않은 탭 */
-export function ComingSoon({ title }: { title: string }) {
-  return (
-    <>
-      <h1 className="text-2xl font-bold">{title}</h1>
-      <p className="rounded-2xl bg-white p-4 text-stone-600">이 화면은 다음 단계에서 만들어요.</p>
-    </>
   )
 }

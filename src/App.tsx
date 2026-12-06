@@ -2,7 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { db } from './db/db'
 import HomePage from './home/HomePage'
-import TabLayout, { ComingSoon } from './layout/TabLayout'
+import TabLayout from './layout/TabLayout'
+import AccountDetailPage from './goals/AccountDetailPage'
+import GoalsPage from './goals/GoalsPage'
 import AccountsPage from './settings/AccountsPage'
 import AllocationSettingsPage from './settings/AllocationSettingsPage'
 import BackupPage from './settings/BackupPage'
@@ -43,7 +45,8 @@ export default function App() {
             <Route path="/ledger" element={<LedgerPage />} />
             <Route path="/ledger/new" element={<ExpenseFormPage />} />
             <Route path="/ledger/:id" element={<ExpenseFormPage />} />
-            <Route path="/goals" element={<ComingSoon title="목표·통장" />} />
+            <Route path="/goals" element={<GoalsPage />} />
+            <Route path="/accounts/:id" element={<AccountDetailPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/allocation" element={<AllocationSettingsPage />} />
             <Route path="/settings/accounts" element={<AccountsPage />} />

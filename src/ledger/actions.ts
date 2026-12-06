@@ -1,4 +1,4 @@
-// 가계부: 지출 저장·수정·삭제, 비상금 쓰기. 통장 잔액을 함께 바꾼다.
+// 가계부·통장: 지출 저장·수정·삭제, 비상금 쓰기, 실제 잔액 맞추기. 통장 잔액을 함께 바꾼다.
 
 import { db } from '../db/db'
 import type { Transaction } from '../db/types'
@@ -91,5 +91,15 @@ export async function withdrawEmergency(fromId: string, toId: string, amount: nu
     await db.accounts.update(to.id, { balance: to.balance + amount })
     await db.transfers.add({ id: crypto.randomUUID(), kind: 'emergency', fromAccountId: from.id, toAccountId: to.id, amount, date, memo: memo || undefined })
     return null
+  })
+}
+
+/** 대출 [실제 잔액 맞추기]: 은행 앱의 남은 원금으로 바꾸고 차이를 기록한다 */
+export async function setActualPrincipal(accountId: string, actual: number, date: DateStr): Promise<void> {
+  await db.transaction('rw', [db.loans, db.transfers], async () => {
+    const loan = await db.loans.get(accountId)
+    if (!loan || actual === loan.principal) return
+    await db.transfers.add({ id: crypto.randomUUID(), kind: 'adjust', fromAccountId: null, toAccountId: accountId, amount: actual - loan.principal, date })
+    await db.loans.update(accountId, { principal: actual })
   })
 }
