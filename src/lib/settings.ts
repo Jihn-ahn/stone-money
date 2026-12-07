@@ -39,10 +39,11 @@ export function moveInOrder(ids: string[], id: string, dir: -1 | 1): string[] {
 }
 
 /** 통장을 지울 수 없는 이유 (없으면 null) */
-export function accountDeleteBlock(input: { name: string; deletable: boolean; ruleAmount: number; openTransfer: number }): string | null {
+export function accountDeleteBlock(input: { name: string; deletable: boolean; ruleAmount: number; openTransfer: number; linkedGoals?: number }): string | null {
   if (!input.deletable) return `${input.name}은 지울 수 없어요.`
   if (input.ruleAmount > 0) return '분배 설정에서 이 통장 금액을 0원으로 바꾼 뒤 지워 주세요.'
   if (input.openTransfer > 0) return '이번 주기에 아직 체크하지 않은 이체가 있어요. 분배 설정에서 [이번 주기부터]로 0원으로 바꾼 뒤 지워 주세요.'
+  if (input.linkedGoals) return `이 통장에 연결된 목표가 ${input.linkedGoals}개 있어요. 목표를 지우거나 다른 통장으로 바꾼 뒤 지워 주세요.`
   return null
 }
 

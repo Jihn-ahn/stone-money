@@ -5,6 +5,7 @@ import HomePage from './home/HomePage'
 import TabLayout from './layout/TabLayout'
 import AccountDetailPage from './goals/AccountDetailPage'
 import GoalsPage from './goals/GoalsPage'
+import GoalFormPage from './goals/GoalFormPage'
 import AccountsPage from './settings/AccountsPage'
 import AllocationSettingsPage from './settings/AllocationSettingsPage'
 import BackupPage from './settings/BackupPage'
@@ -46,6 +47,8 @@ export default function App() {
             <Route path="/ledger/new" element={<ExpenseFormPage />} />
             <Route path="/ledger/:id" element={<ExpenseFormPage />} />
             <Route path="/goals" element={<GoalsPage />} />
+            <Route path="/goals/new" element={<GoalFormPage />} />
+            <Route path="/goals/:goalId" element={<GoalFormPage />} />
             <Route path="/accounts/:id" element={<AccountDetailPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/allocation" element={<AllocationSettingsPage />} />

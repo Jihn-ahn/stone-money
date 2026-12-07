@@ -1,4 +1,4 @@
-// 설정 > 분배 설정: 월 실수령액과 통장별 금액. [이번 주기부터] / [다음 주기부터] 적용
+// 설정 > 분배 설정: 월 실수령액과 통장별 금액, [목표 기반 배분 제안]. [이번 주기부터] / [다음 주기부터] 적용
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
@@ -11,6 +11,8 @@ import { validateAllocation } from '../lib/allocation'
 import { entryAt } from '../lib/cycles'
 import { addDays, parseDate, todayKST, type DateStr } from '../lib/date'
 import { saveAllocationSettings } from './actions'
+import { priorityAllocation } from '../lib/goal'
+import { useGoalPlan } from '../goals/useGoalPlan'
 
 const short = (s: DateStr) => {
   const { month, day } = parseDate(s)
@@ -112,6 +114,14 @@ function AllocationForm(props: {
           if (living) setValues((prev) => ({ ...prev, [living.id]: (prev[living.id] ?? 0) + Math.max(0, result.remaining) }))
         }}
       />
+      <GoalSuggestButton
+        netPay={pay}
+        fixedTotal={fixedTotal}
+        loanMinimums={loanMinimums}
+        minLivingCost={minLivingCost}
+        accounts={accounts}
+        onApply={(amounts) => setValues(Object.fromEntries(accounts.map((a) => [a.id, amounts[a.id] ?? 0])))}
+      />
       <p className="text-sm text-stone-500">
         통장을 추가하거나 순서를 바꾸려면{' '}
         <Link to="/settings/accounts" className="text-emerald-800 underline">
@@ -143,5 +153,44 @@ function AllocationForm(props: {
         저장하기
       </Button>
     </>
+  )
+}
+
+/** [목표 기반 배분 제안]: 우선순위 배분 규칙으로 계산한 금액을 칸에 채운다 (저장해야 바뀜) */
+function GoalSuggestButton(props: {
+  netPay: number
+  fixedTotal: number
+  loanMinimums: Record<string, number>
+  minLivingCost: number
+  accounts: Account[]
+  onApply: (amounts: Record<string, number>) => void
+}) {
+  const ctx = useGoalPlan(todayKST())
+  const [done, setDone] = useState(false)
+  const fixed = props.accounts.find((a) => a.subtype === 'fixed')
+  const living = props.accounts.find((a) => a.subtype === 'living')
+  if (!ctx || !fixed || !living) return null
+  const goals = ctx.plan.views.filter((v) => !v.isDeposit && !v.needsTerm && v.need > 0)
+  if (ctx.plan.views.length === 0) return null
+  const suggest = () => {
+    const r = priorityAllocation({
+      netPay: props.netPay,
+      fixedAccountId: fixed.id,
+      livingAccountId: living.id,
+      fixedTotal: props.fixedTotal,
+      loanMinimums: props.loanMinimums,
+      minLivingCost: props.minLivingCost,
+      goals: goals.map((v) => ({ id: v.goal.id, accountId: v.goal.accountId, need: v.need })),
+    })
+    props.onApply(r.amounts)
+    setDone(true)
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <Button variant="secondary" onClick={suggest}>
+        목표 기반 배분 제안
+      </Button>
+      {done && <Notice tone="info" items={['목표 우선순위대로 금액을 채웠어요. 고칠 수 있고, [저장하기]를 눌러야 바뀌어요. 목표가 없는 통장은 0원이 돼요.']} />}
+    </div>
   )
 }

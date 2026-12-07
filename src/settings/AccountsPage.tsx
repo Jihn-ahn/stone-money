@@ -11,6 +11,7 @@ import { todayKST } from '../lib/date'
 import { checkAccount, newDraftAccount, SAVING_LABELS, type DraftAccount, type DraftKind } from '../onboarding/draft'
 import { AccountCard } from '../onboarding/Step2Assets'
 import { addAccount, deleteAccount, moveAccount, updateAccount } from './actions'
+import { ensureDebtGoals } from '../goals/actions'
 
 const LABELS: Record<Account['subtype'], string> = { living: '생활비', fixed: '고정비', ...SAVING_LABELS }
 const ADD_KINDS: DraftKind[] = ['free', 'installment', 'deposit', 'invest', 'emergency', 'debt']
@@ -103,7 +104,7 @@ function AddSheet({ kind, onClose }: { kind: DraftKind; onClose: () => void }) {
     <Sheet title={`${SAVING_LABELS[kind]} 통장 추가`} onClose={onClose}>
       <AccountCard a={draft} onChange={setDraft} onRemove={onClose} />
       <Notice items={issues} />
-      <Button disabled={issues.length > 0} onClick={() => void addAccount(draft).then(onClose)}>
+      <Button disabled={issues.length > 0} onClick={() => void addAccount(draft).then(ensureDebtGoals).then(onClose)}>
         추가하기
       </Button>
       <p className="text-sm text-stone-500">추가한 통장은 분배 금액이 0원이에요. 분배 설정에서 매달 넣을 금액을 정해 주세요.</p>
@@ -143,10 +144,12 @@ export default function AccountsPage() {
                 </span>
               </button>
               <Button variant="ghost" className="w-11 px-0" disabled={i === 0} onClick={() => void moveAccount(a.id, -1)}>
-                <span aria-label={`${a.name} 위로`}>▲</span>
+                <span aria-hidden>▲</span>
+                <span className="sr-only">{`${a.name} 위로`}</span>
               </Button>
               <Button variant="ghost" className="w-11 px-0" disabled={i === accounts.length - 1} onClick={() => void moveAccount(a.id, 1)}>
-                <span aria-label={`${a.name} 아래로`}>▼</span>
+                <span aria-hidden>▼</span>
+                <span className="sr-only">{`${a.name} 아래로`}</span>
               </Button>
             </li>
           ))}

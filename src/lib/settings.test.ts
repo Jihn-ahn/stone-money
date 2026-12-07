@@ -48,6 +48,7 @@ describe('통장 삭제 조건', () => {
   it('분배 금액이 남아 있거나, 이번 주기 미체크 이체가 있으면 못 지운다', () => {
     expect(accountDeleteBlock({ ...ok, ruleAmount: 100_000 })).toContain('0원으로 바꾼 뒤')
     expect(accountDeleteBlock({ ...ok, openTransfer: 100_000 })).toContain('이번 주기')
+    expect(accountDeleteBlock({ ...ok, linkedGoals: 2 })).toContain('연결된 목표가 2개')
     expect(accountDeleteBlock(ok)).toBeNull()
   })
 })

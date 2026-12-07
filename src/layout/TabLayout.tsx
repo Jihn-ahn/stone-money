@@ -5,6 +5,7 @@ import { NavLink, Outlet, useLocation } from 'react-router'
 import { todayKST } from '../lib/date'
 import { autoCloseCycles } from '../ledger/closing'
 import { ensureCycles } from '../payday/actions'
+import { ensureDebtGoals } from '../goals/actions'
 
 const TABS = [
   { to: '/', label: '홈', icon: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z' },
@@ -19,7 +20,9 @@ export default function TabLayout() {
   const inAccounts = useLocation().pathname.startsWith('/accounts')
   useEffect(() => {
     const today = todayKST()
-    void ensureCycles(today).then(() => autoCloseCycles(today))
+    void ensureCycles(today)
+      .then(() => autoCloseCycles(today))
+      .then(ensureDebtGoals)
   }, [])
 
   return (

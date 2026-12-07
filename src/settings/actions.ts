@@ -71,12 +71,13 @@ export async function moveAccount(id: string, dir: -1 | 1): Promise<void> {
   })
 }
 
-/** 통장 삭제. 분배 금액이나 이번 주기 미체크 이체가 남아 있으면 막는다. */
+/** 통장 삭제. 분배 금액, 이번 주기 미체크 이체, 연결된 목표가 남아 있으면 막는다. 대출 통장의 부채 목표는 함께 지운다. */
 export async function deleteAccount(id: string, currentCycleId: DateStr | null): Promise<string | null> {
-  return db.transaction('rw', [db.accounts, db.loans, db.allocationRules, db.distributions], async () => {
+  return db.transaction('rw', [db.accounts, db.loans, db.allocationRules, db.distributions, db.goals], async () => {
     const a = await db.accounts.get(id)
     if (!a) return null
     const latest = await db.allocationRules.orderBy('effectiveFrom').last()
+    const goals = await db.goals.filter((g) => g.accountId === id).toArray()
     const open = currentCycleId
       ? await db.distributions.where('cycleId').equals(currentCycleId).filter((d) => d.accountId === id && !d.checked).toArray()
       : []
@@ -85,10 +86,12 @@ export async function deleteAccount(id: string, currentCycleId: DateStr | null):
       deletable: a.deletable,
       ruleAmount: latest?.items.find((i) => i.accountId === id)?.amount ?? 0,
       openTransfer: open.reduce((s, d) => s + d.amount, 0),
+      linkedGoals: goals.filter((g) => g.type !== 'debt').length,
     })
     if (block) return block
     await db.accounts.delete(id)
     await db.loans.delete(id)
+    await db.goals.bulkDelete(goals.map((g) => g.id)) // 대출 통장의 부채 목표
     return null
   })
 }

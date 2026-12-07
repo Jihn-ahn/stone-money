@@ -54,3 +54,9 @@ export function addMonths(year: number, month: number, delta: number): { year: n
   const index = year * 12 + (month - 1) + delta
   return { year: Math.floor(index / 12), month: (index % 12) + 1 }
 }
+
+/** '2027-03-07' → '2027년 3월' */
+export function yearMonthLabel(s: DateStr): string {
+  const { year, month } = parseDate(s)
+  return `${year}년 ${month}월`
+}

@@ -1,8 +1,8 @@
-// 홈: 알림 배너(최대 3개), 순자산, 통장별 잔액, 이번 주기 분배 도넛, 저축률
+// 홈: 알림 배너(최대 3개), 순자산, 통장별 잔액, 목표 진행률, 이번 주기 분배 도넛, 저축률
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { Donut } from '../components/Donut'
 import { Card, Sheet } from '../components/ui'
 import { db } from '../db/db'
@@ -13,6 +13,7 @@ import { applyPayment } from '../lib/loan'
 import { formatWon } from '../lib/money'
 import { nextCycleToClose } from '../ledger/closing'
 import { dismissBanner } from './actions'
+import { useGoalPlan } from '../goals/useGoalPlan'
 
 const isInstalled = () =>
   window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
@@ -65,6 +66,7 @@ export default function HomePage() {
   const today = todayKST()
   const navigate = useNavigate()
   const [showInstall, setShowInstall] = useState(false)
+  const goalCtx = useGoalPlan(today)
 
   const data = useLiveQuery(async () => {
     const settings = await db.settings.get('app')
@@ -176,6 +178,31 @@ export default function HomePage() {
           ))}
         </ul>
       </Card>
+
+      {goalCtx && goalCtx.plan.views.length > 0 && (
+        <Card>
+          <div className="mb-2 flex items-baseline justify-between">
+            <h2 className="font-semibold">목표 진행률</h2>
+            <Link to="/goals" className="text-sm text-emerald-800 underline">
+              자세히
+            </Link>
+          </div>
+          {goalCtx.plan.firstShortName && <p className="mb-2 text-sm text-red-700">지금 계획으로는 달성이 어려운 목표가 있어요.</p>}
+          <ul className="flex flex-col gap-3">
+            {goalCtx.plan.views.map((v) => (
+              <li key={v.goal.id} className="flex flex-col gap-1">
+                <span className="flex justify-between text-sm">
+                  <span>{v.goal.name}</span>
+                  <span className="text-stone-500">{v.progress}%</span>
+                </span>
+                <span className="h-2 overflow-hidden rounded-full bg-stone-100" aria-label={`${v.goal.name} 진행률 ${v.progress}%`}>
+                  <span className="block h-full rounded-full bg-emerald-600" style={{ width: `${v.progress}%` }} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {current && sortedDists.length > 0 && (
         <Card>

@@ -71,10 +71,12 @@ export default function CategoriesPage() {
                 {c.name}
               </button>
               <Button variant="ghost" className="w-11 px-0" disabled={i === 0} onClick={() => void moveCategory(c.id, -1)}>
-                <span aria-label={`${c.name} 위로`}>▲</span>
+                <span aria-hidden>▲</span>
+                <span className="sr-only">{`${c.name} 위로`}</span>
               </Button>
               <Button variant="ghost" className="w-11 px-0" disabled={i === categories.length - 1} onClick={() => void moveCategory(c.id, 1)}>
-                <span aria-label={`${c.name} 아래로`}>▼</span>
+                <span aria-hidden>▼</span>
+                <span className="sr-only">{`${c.name} 아래로`}</span>
               </Button>
             </li>
           ))}

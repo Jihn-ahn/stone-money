@@ -7,7 +7,7 @@ import { Button, Card, Field, MoneyInput, Notice, Select, Sheet, TextInput } fro
 import { db } from '../db/db'
 import type { Account } from '../db/types'
 import { entryAt } from '../lib/cycles'
-import { parseDate, todayKST, type DateStr } from '../lib/date'
+import { parseDate, todayKST, yearMonthLabel, type DateStr } from '../lib/date'
 import type { TransferKind } from '../lib/ledger'
 import { formatWon, withCommas } from '../lib/money'
 import { loanProgress, savingEstimate } from '../lib/savings'
@@ -20,10 +20,6 @@ const KIND_LABEL: Record<TransferKind, string> = {
   closing: '남은 생활비 옮기기',
   extraRepayment: '추가 상환',
   adjust: '잔액 맞추기',
-}
-const ym = (s: DateStr) => {
-  const { year, month } = parseDate(s)
-  return `${year}년 ${month}월`
 }
 const md = (s: DateStr) => {
   const { month, day } = parseDate(s)
@@ -153,7 +149,7 @@ export default function AccountDetailPage() {
             <dt className="text-stone-500">월 상환액</dt>
             <dd className="text-right">{formatWon(loan.monthlyPayment)}</dd>
             <dt className="text-stone-500">예상 완납</dt>
-            <dd className="text-right">{lp.payoffDate ? `${ym(lp.payoffDate)} (${lp.payoffMonths}개월 뒤)` : '지금 상환액으로는 계산할 수 없어요'}</dd>
+            <dd className="text-right">{lp.payoffDate ? `${yearMonthLabel(lp.payoffDate)} (${lp.payoffMonths}개월 뒤)` : '지금 상환액으로는 계산할 수 없어요'}</dd>
             {lp.futureInterest !== null && lp.futureInterest > 0 && (
               <>
                 <dt className="text-stone-500">앞으로 낼 이자(예상)</dt>
