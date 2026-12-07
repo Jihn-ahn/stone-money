@@ -115,6 +115,9 @@ export default function HomePage() {
           return [{ expenseId: e.id, name: e.name, amount: e.amount, saved: accruedSince(payments, e, current!.id, true), paid: p.paid }]
         })
       : [],
+    maturities: accounts.flatMap((a) =>
+      (a.subtype === 'installment' || a.subtype === 'deposit') && a.maturityDate ? [{ accountId: a.id, name: a.name, maturityDate: a.maturityDate }] : [],
+    ),
     fixedAccountId: fixedAccount?.id ?? null,
     backupBase: settings?.lastBackupAt
       ? { date: todayKST(new Date(settings.lastBackupAt)), never: false }

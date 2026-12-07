@@ -9,8 +9,9 @@ import { db } from '../db/db'
 import { validateAllocation } from '../lib/allocation'
 import { todayKST } from '../lib/date'
 import { formatWon } from '../lib/money'
-import { applyAdjustments, checkAdjustments, defaultAdjustments, reducibleAmount, type CycleItem } from '../lib/salaryChange'
+import { applyAdjustments, checkAdjustments, defaultAdjustments, type CycleItem } from '../lib/salaryChange'
 import { saveCycleAllocation } from './actions'
+import { DiffAdjustCard } from './DiffAdjustCard'
 
 type Mode = 'redo' | 'diff'
 
@@ -106,7 +107,13 @@ function SalaryChangeForm({
         ← 월급날
       </Link>
       <h1 className="text-2xl font-bold">이번 주기 월급 바꾸기</h1>
-      <p className="text-sm text-stone-600">이번 주기만 바뀌어요. 다음 달부터 계속 바뀌는 월급은 '수입 변경'에서 바꿔요(2차).</p>
+      <p className="text-sm text-stone-600">
+        이번 주기만 바뀌어요. 다음 달부터 계속 바뀌는 월급은{' '}
+        <Link to="/income/change" className="text-emerald-800 underline">
+          수입 변경
+        </Link>
+        에서 바꿔요.
+      </p>
 
       {anyChecked && <Notice items={['체크한 항목이 있어요. 월급날 화면에서 체크를 모두 취소한 뒤 바꿔 주세요.']} />}
 
@@ -160,32 +167,14 @@ function SalaryChangeForm({
       )}
 
       {mode === 'diff' && (
-        <Card className="flex flex-col gap-3">
-          <p className="font-semibold">{diff > 0 ? `늘어난 ${formatWon(diff)}을 어디에 넣을까요?` : `줄어든 ${formatWon(-diff)}을 어디서 뺄까요?`}</p>
-          {items.map((i) => {
-            const max = diff < 0 ? reducibleAmount(i, loanMinimums) : null
-            const after = i.amount + (diff > 0 ? 1 : -1) * (adjust[i.accountId] ?? 0)
-            return (
-              <div key={i.accountId} className="flex flex-col gap-1">
-                <div className="flex justify-between text-sm">
-                  <span className="font-medium">{i.name}</span>
-                  <span className="text-stone-500">
-                    {formatWon(i.amount)} → {formatWon(after)}
-                  </span>
-                </div>
-                {max === 0 ? (
-                  <p className="text-sm text-stone-400">{i.subtype === 'fixed' ? '고정비 통장은 줄일 수 없어요.' : '더 줄일 수 없어요.'}</p>
-                ) : (
-                  <MoneyInput
-                    value={adjust[i.accountId] ?? null}
-                    onChange={(v) => setAdjust((prev) => ({ ...prev, [i.accountId]: v ?? 0 }))}
-                  />
-                )}
-              </div>
-            )
-          })}
-          <Notice items={diffIssues} />
-        </Card>
+        <DiffAdjustCard
+          items={items}
+          diff={diff}
+          adjust={adjust}
+          onChange={(id, v) => setAdjust((prev) => ({ ...prev, [id]: v }))}
+          loanMinimums={loanMinimums}
+          issues={diffIssues}
+        />
       )}
 
       {error && <Notice items={[error]} />}

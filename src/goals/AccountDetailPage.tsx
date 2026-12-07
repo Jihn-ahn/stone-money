@@ -1,17 +1,19 @@
-// 통장 상세: 잔액·예상치, [실제 잔액 맞추기]/[평가액 업데이트], 비상금 쓰기, 대출 상환 현황, 최근 기록
+// 통장 상세: 잔액·예상치, [실제 잔액 맞추기]/[평가액 업데이트], 비상금 쓰기, 대출 상환 현황·추가 상환·매달 더 갚기 계산, 최근 기록
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Button, Card, Field, MoneyInput, Notice, Select, Sheet, TextInput } from '../components/ui'
 import { db } from '../db/db'
-import type { Account } from '../db/types'
+import type { Account, Loan } from '../db/types'
 import { entryAt } from '../lib/cycles'
 import { parseDate, todayKST, yearMonthLabel, type DateStr } from '../lib/date'
 import type { TransferKind } from '../lib/ledger'
 import { formatWon, withCommas } from '../lib/money'
+import { refillPlan } from '../lib/income'
+import { extraRepaymentOptions, monthlyExtraEffect } from '../lib/loan'
 import { loanProgress, savingEstimate } from '../lib/savings'
-import { setActualBalance, setActualPrincipal, withdrawEmergency } from '../ledger/actions'
+import { repayExtra, setActualBalance, setActualPrincipal, withdrawEmergency } from '../ledger/actions'
 import { SAVING_LABELS } from '../onboarding/draft'
 
 const KIND_LABEL: Record<TransferKind, string> = {
@@ -48,7 +50,20 @@ function EmergencyUseSheet({ from, onClose }: { from: Account; onClose: () => vo
   const [amount, setAmount] = useState<number | null>(null)
   const [memo, setMemo] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [used, setUsed] = useState<number | null>(null)
+  const monthly = useLiveQuery(async () => (await db.allocationRules.orderBy('effectiveFrom').last())?.items.find((i) => i.accountId === from.id)?.amount ?? 0)
   if (!targets) return null
+  if (used !== null) {
+    const plan = refillPlan(used, monthly ?? 0)
+    return (
+      <Sheet title="비상금 쓰기" onClose={onClose}>
+        <p>{formatWon(used)}을 옮겼어요. 은행 앱에서도 같은 금액을 옮겨 주세요.</p>
+        <Notice tone="info" items={[`다시 채우려면 월 ${withCommas(plan.perMonth)}원씩 ${plan.months}개월이면 돼요.`]} />
+        <p className="text-sm text-stone-500">{monthly ? '지금 매달 비상금에 넣는 금액 기준이에요.' : '6개월에 나눠 채우는 기준이에요. 분배 설정에서 비상금 금액을 정할 수 있어요.'}</p>
+        <Button onClick={onClose}>확인</Button>
+      </Sheet>
+    )
+  }
   const to = targets.find((a) => a.id === toId) ?? targets[0]
   return (
     <Sheet title="비상금 쓰기" onClose={onClose}>
@@ -70,7 +85,7 @@ function EmergencyUseSheet({ from, onClose }: { from: Account; onClose: () => vo
       <Button
         disabled={!amount || !to}
         onClick={() =>
-          void withdrawEmergency(from.id, to!.id, amount ?? 0, todayKST(), memo.trim()).then((p) => (p ? setError(p) : onClose()))
+          void withdrawEmergency(from.id, to!.id, amount ?? 0, todayKST(), memo.trim()).then((p) => (p ? setError(p) : setUsed(amount ?? 0)))
         }
       >
         옮기기
@@ -80,10 +95,101 @@ function EmergencyUseSheet({ from, onClose }: { from: Account; onClose: () => vo
   )
 }
 
+
+function ExtraRepaySheet({ loan, onClose }: { loan: Loan; onClose: () => void }) {
+  const sources = useLiveQuery(async () => (await db.accounts.orderBy('order').toArray()).filter((a) => a.status === 'active' && a.subtype !== 'debt' && a.subtype !== 'fixed'))
+  const [amount, setAmount] = useState<number | null>(null)
+  const [fromId, setFromId] = useState<string | null>(null)
+  const [option, setOption] = useState<'shortenTerm' | 'lowerPayment'>('shortenTerm')
+  const [error, setError] = useState<string | null>(null)
+  if (!sources) return null
+  const source = fromId ?? sources.find((a) => a.subtype === 'living')?.id ?? ''
+  const extra = Math.min(amount ?? 0, loan.principal)
+  const opts = extra > 0 ? extraRepaymentOptions(loan.principal, loan.rate, loan.monthlyPayment, extra) : null
+  const choices = opts
+    ? ([
+        ['shortenTerm', '기간 단축', `${opts.shortenTerm.monthsSaved}개월 빨리 끝나요 (남은 ${opts.shortenTerm.newMonths}개월)`, opts.shortenTerm.interestSaved],
+        ['lowerPayment', '월 상환액 감소', `월 ${withCommas(loan.monthlyPayment)}원 → ${withCommas(opts.lowerPayment.newPayment)}원`, opts.lowerPayment.interestSaved],
+      ] as const)
+    : []
+  return (
+    <Sheet title="추가 상환" onClose={onClose}>
+      <p className="text-sm text-stone-600">남은 원금 {formatWon(loan.principal)}에서 바로 빼요.</p>
+      <Field label="추가로 갚을 금액">
+        <MoneyInput value={amount} onChange={setAmount} />
+      </Field>
+      <Field label="어디서 낸 돈인가요?">
+        <Select
+          value={source}
+          onChange={setFromId}
+          options={[...sources.map((a) => ({ value: a.id, label: `${a.name} (잔액 ${withCommas(a.balance)}원)` })), { value: '', label: '앱에 없는 돈 (보너스 등)' }]}
+        />
+      </Field>
+      {extra > 0 && !opts && <Notice items={['지금 월 상환액으로는 이자도 다 못 갚아서 비교할 수 없어요. 원금에서 빼는 것만 기록해요.']} />}
+      {choices.length > 0 && (
+        <div className="flex flex-col gap-2" role="radiogroup" aria-label="갚은 뒤 어떻게 할까요?">
+          <p className="font-semibold">갚은 뒤 어떻게 할까요?</p>
+          {choices.map(([key, title, effect, saved]) => (
+            <button
+              key={key}
+              type="button"
+              role="radio"
+              aria-label={title}
+              aria-checked={option === key}
+              onClick={() => setOption(key)}
+              className={`flex flex-col rounded-xl border p-3 text-left ${option === key ? 'border-emerald-700 bg-emerald-50' : 'border-stone-200 bg-white'}`}
+            >
+              <span className="font-semibold">{title}</span>
+              <span className="text-sm">{effect}</span>
+              <span className="text-sm text-emerald-800">이자 {formatWon(saved)} 아껴요</span>
+            </button>
+          ))}
+          {option === 'lowerPayment' && <p className="text-sm text-stone-500">다음 월급부터 대출 배분액이 줄고, 줄어든 만큼 생활비 통장으로 가요.</p>}
+        </div>
+      )}
+      <Notice tone="info" items={['중도상환수수료는 계산하지 않았어요. 은행에 꼭 확인해 주세요.']} />
+      {error && <Notice items={[error]} />}
+      <Button
+        disabled={extra <= 0}
+        onClick={() => void repayExtra(loan.accountId, source || null, amount ?? 0, option, todayKST()).then((p) => (p ? setError(p) : onClose()))}
+      >
+        추가 상환 기록하기
+      </Button>
+      <p className="text-sm text-stone-500">은행 앱에서도 같은 금액을 갚아 주세요.</p>
+    </Sheet>
+  )
+}
+
+function MonthlyExtraCard({ loan }: { loan: Loan }) {
+  const [extra, setExtra] = useState<number | null>(null)
+  const r = extra && extra > 0 ? monthlyExtraEffect(loan.principal, loan.rate, loan.monthlyPayment, extra) : null
+  return (
+    <Card className="flex flex-col gap-2">
+      <p className="font-semibold">매달 더 갚는다면?</p>
+      <Field label="매달 더 갚을 금액">
+        <MoneyInput value={extra} onChange={setExtra} />
+      </Field>
+      {r && (
+        <p className="text-sm">
+          {r.monthsSaved !== null && r.interestSaved !== null
+            ? `매달 ${withCommas(extra ?? 0)}원 더 갚으면 ${r.monthsSaved}개월 빨리 끝나고(${r.months}개월) 이자 ${withCommas(r.interestSaved)}원을 아껴요.`
+            : `매달 ${withCommas(extra ?? 0)}원 더 갚으면 ${r.months}개월 뒤에 다 갚아요.`}
+        </p>
+      )}
+      <p className="text-sm text-stone-500">계산만 해 보는 곳이에요. 실제로 바꾸려면 분배 설정에서 대출 금액을 올려 주세요.</p>
+    </Card>
+  )
+}
+
+/** 통장이 바뀌면 열려 있던 창 등 화면 상태를 처음부터 (같은 화면을 다른 통장으로 다시 쓸 때) */
 export default function AccountDetailPage() {
   const { id = '' } = useParams()
+  return <AccountDetail key={id} id={id} />
+}
+
+function AccountDetail({ id }: { id: string }) {
   const today = todayKST()
-  const [sheet, setSheet] = useState<'adjust' | 'emergency' | null>(null)
+  const [sheet, setSheet] = useState<'adjust' | 'emergency' | 'extra' | null>(null)
   const data = useLiveQuery(async () => {
     const account = await db.accounts.get(id)
     if (!account) return null
@@ -186,6 +292,8 @@ export default function AccountDetailPage() {
         </Card>
       )}
 
+      {loan && loan.principal > 0 && account.status === 'active' && <MonthlyExtraCard loan={loan} />}
+
       {isInvest && <Notice items={['기대수익률은 확정된 수익이 아니에요. 원금 손실이 생길 수 있어요.']} />}
 
       {account.status === 'active' && (
@@ -197,6 +305,19 @@ export default function AccountDetailPage() {
             <Button variant="secondary" disabled={account.balance <= 0} onClick={() => setSheet('emergency')}>
               비상금 쓰기
             </Button>
+          )}
+          {loan && loan.principal > 0 && (
+            <Button variant="secondary" onClick={() => setSheet('extra')}>
+              추가 상환
+            </Button>
+          )}
+          {(account.subtype === 'installment' || account.subtype === 'deposit') && (
+            <Link
+              to={`/accounts/${account.id}/mature`}
+              className="flex min-h-11 items-center justify-center rounded-xl border border-stone-300 bg-white px-4 font-medium text-stone-800 hover:bg-stone-50"
+            >
+              만기 후 옮기기
+            </Link>
           )}
         </div>
       )}
@@ -247,6 +368,7 @@ export default function AccountDetailPage() {
           />
         ))}
       {sheet === 'emergency' && <EmergencyUseSheet from={account} onClose={() => setSheet(null)} />}
+      {sheet === 'extra' && loan && <ExtraRepaySheet loan={loan} onClose={() => setSheet(null)} />}
     </>
   )
 }

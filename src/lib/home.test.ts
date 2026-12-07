@@ -43,6 +43,7 @@ describe('알림 배너', () => {
     fixedDue: [],
     closingCycleId: null,
     annualDue: [],
+    maturities: [],
     fixedAccountId: 'fx',
     backupBase: { date: '2026-12-20', never: false },
     installed: true,
@@ -51,6 +52,14 @@ describe('알림 배너', () => {
 
   it('아무 일도 없으면 배너 없음', () => {
     expect(buildBanners(base)).toEqual([])
+  })
+
+  it('적금 만기: 8일 전은 없음, 7일 전은 남은 날, 당일·지난 뒤는 옮기기 화면으로', () => {
+    const at = (maturityDate: string) => buildBanners({ ...base, maturities: [{ accountId: 's', name: '적금', maturityDate }] })
+    expect(at('2027-01-02')).toEqual([])
+    expect(at('2027-01-01')[0]).toMatchObject({ text: '적금 만기가 7일 남았어요', to: '/accounts/s', priority: 4 })
+    expect(at('2026-12-25')[0]).toMatchObject({ text: '적금 만기일이에요. 받은 돈을 옮겨 주세요', to: '/accounts/s/mature' })
+    expect(at('2026-12-01')[0].to).toBe('/accounts/s/mature')
   })
 
   it('월급날 당일 미체크 → 월급날로', () => {

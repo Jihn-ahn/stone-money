@@ -17,7 +17,7 @@ function toFile(b: BackupFile): File {
   return new File([JSON.stringify(b, null, 2)], backupFileName(todayKST()), { type: 'application/json' })
 }
 
-function download(file: File): void {
+export function download(file: File): void {
   const url = URL.createObjectURL(file)
   const a = document.createElement('a')
   a.href = url

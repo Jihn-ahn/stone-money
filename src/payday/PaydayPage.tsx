@@ -1,4 +1,4 @@
-// 월급날 화면: 이번 급여 주기 통장별 이체 체크리스트
+// 월급날 화면: 이번 급여 주기 통장별 이체 체크리스트 · 수입 추가·변경 링크, 이번 주기 추가 수입
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
@@ -7,7 +7,8 @@ import { Button, Card, Notice } from '../components/ui'
 import { db } from '../db/db'
 import type { Account, Distribution, PayCycle } from '../db/types'
 import { parseDate, todayKST, type DateStr } from '../lib/date'
-import { formatWon } from '../lib/money'
+import { formatWon, withCommas } from '../lib/money'
+import { deleteExtraIncome } from '../income/actions'
 import { markCyclePreApplied, setDistributionChecked } from './actions'
 import { NextPaydaySheet, PaydayChangeSheet } from './PaydaySheets'
 
@@ -63,11 +64,12 @@ export default function PaydayPage() {
     const dists = await db.distributions.where('cycleId').anyOf(ids).toArray()
     const accounts = await db.accounts.toArray()
     const rule = (await db.salaryProfile.get('me'))?.history.at(-1)
-    return { current, previous, dists, accounts: new Map(accounts.map((a) => [a.id, a])), rule }
+    const incomes = current ? await db.extraIncomes.where('date').between(current.id, current.endDate, true, true).toArray() : []
+    return { current, previous, dists, accounts: new Map(accounts.map((a) => [a.id, a])), rule, incomes }
   }, [today])
 
   if (!data) return null
-  const { current, previous, dists, accounts, rule } = data
+  const { current, previous, dists, accounts, rule, incomes } = data
   if (!current) {
     return (
       <>
@@ -126,6 +128,12 @@ export default function PaydayPage() {
           <Button variant="ghost" className="text-left" onClick={() => setSheet('payday')}>
             월급일 변경
           </Button>
+          <Link to="/income/change" className="flex min-h-11 items-center rounded-xl px-4 font-medium text-emerald-800 hover:bg-emerald-50">
+            수입 변경 (앞으로 계속 바뀌는 월급)
+          </Link>
+          <Link to="/income/new" className="flex min-h-11 items-center rounded-xl px-4 font-medium text-emerald-800 hover:bg-emerald-50">
+            수입 추가 (성과급·부수입 등)
+          </Link>
         </div>
       </Card>
 
@@ -154,6 +162,30 @@ export default function PaydayPage() {
           ))}
         </div>
       </Card>
+
+      {incomes.length > 0 && (
+        <Card>
+          <h2 className="mb-1 font-semibold">이번 주기 추가 수입</h2>
+          <ul className="divide-y divide-stone-100">
+            {incomes.map((e) => (
+              <li key={e.id} className="flex items-center justify-between gap-2 py-2">
+                <span className="flex flex-col">
+                  <span>{e.memo ?? '추가 수입'}</span>
+                  <span className="text-sm text-stone-500">
+                    {short(e.date)} · {e.splits.map((s) => `${accounts.get(s.accountId)?.name ?? '삭제된 통장'} ${withCommas(s.amount)}원`).join(', ')}
+                  </span>
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="font-semibold text-emerald-800">+{formatWon(e.amount)}</span>
+                  <Button variant="danger" className="px-2" onClick={() => confirm('이 수입 기록을 지울까요? 통장 잔액도 되돌려요.') && void deleteExtraIncome(e.id)}>
+                    지우기
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {message && <Notice items={[message]} />}
 

@@ -83,3 +83,14 @@ export function loanProgress(
   if (!plan) return { progress, payoffMonths: null, payoffDate: null, futureInterest: null }
   return { progress, payoffMonths: plan.months, payoffDate: monthsLater(today, plan.months), futureInterest: plan.totalInterest }
 }
+
+/**
+ * 만기 후 옮기기의 수령액 기본값(세전 추정). 시작일을 모르므로
+ * 적금은 "매달 monthly씩 balance÷monthly 개월 넣었다"고 보고 넣은 달부터 단리 이자를 더한다.
+ * 그 밖(예금, 매달 넣는 금액 0)은 지금 잔액 그대로 — 사용자가 실제 받은 금액으로 고친다.
+ */
+export function maturedEstimate(subtype: string, balance: number, monthly: number, ratePct: number): number {
+  if (subtype !== 'installment' || monthly <= 0 || balance <= 0) return balance
+  const n = Math.round(balance / monthly)
+  return balance + Math.round((monthly * monthlyRate(ratePct) * n * (n + 1)) / 2)
+}

@@ -42,6 +42,8 @@ export interface BannerInput {
   fixedDue: { expenseId: string; name: string; dueDate: DateStr; status: PayStatus }[]
   closingCycleId: DateStr | null
   annualDue: { expenseId: string; name: string; amount: number; saved: number; paid: boolean }[]
+  /** 사용 중인 적금·예금 중 만기일이 있는 것 */
+  maturities: { accountId: string; name: string; maturityDate: DateStr }[]
   fixedAccountId: string | null
   /** 백업 기준일: 마지막 백업일, 없으면 앱을 처음 쓴 날 */
   backupBase: { date: DateStr; never: boolean } | null
@@ -78,6 +80,16 @@ export function buildBanners(i: BannerInput): Banner[] {
   }
   if (i.closingCycleId) {
     list.push({ key: `closing:${i.closingCycleId}`, priority: 3, to: '/ledger', text: '지난 주기가 끝났어요. 남은 생활비를 정리해 주세요' })
+  }
+  for (const m of i.maturities) {
+    const left = diffDays(m.maturityDate, i.today)
+    if (left > 7) continue
+    list.push({
+      key: `maturity:${m.accountId}:${left > 0 ? 'soon' : 'due'}`,
+      priority: 4,
+      to: left > 0 ? `/accounts/${m.accountId}` : `/accounts/${m.accountId}/mature`,
+      text: left > 0 ? `${m.name} 만기가 ${left}일 남았어요` : `${m.name} 만기일이에요. 받은 돈을 옮겨 주세요`,
+    })
   }
   for (const a of i.annualDue) {
     if (a.paid || !i.current) continue

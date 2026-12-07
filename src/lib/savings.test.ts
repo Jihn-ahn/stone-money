@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compoundFuture, depositMaturity, installmentMaturity, loanProgress, monthsLater, monthsUntil, savingEstimate } from './savings'
+import { compoundFuture, depositMaturity, installmentMaturity, loanProgress, maturedEstimate, monthsLater, monthsUntil, savingEstimate } from './savings'
 
 describe('개월 수', () => {
   it('꽉 채운 개월 수만 센다', () => {
@@ -66,5 +66,15 @@ describe('대출 진행 상황', () => {
   })
   it('다 갚았으면 100%', () => {
     expect(loanProgress({ startPrincipal: 1_000_000, principal: 0, rate: 3, monthlyPayment: 0 }, '2026-12-07').progress).toBe(100)
+  })
+})
+
+describe('만기 수령액 기본값', () => {
+  it('적금: 월 10만 원 12개월, 연 3.6% → 이자 10만×0.003×78 = 23,400원', () => {
+    expect(maturedEstimate('installment', 1_200_000, 100_000, 3.6)).toBe(1_223_400)
+  })
+  it('예금이나 매달 넣는 금액이 없으면 잔액 그대로', () => {
+    expect(maturedEstimate('deposit', 5_000_000, 0, 4)).toBe(5_000_000)
+    expect(maturedEstimate('installment', 1_200_000, 0, 3.6)).toBe(1_200_000)
   })
 })

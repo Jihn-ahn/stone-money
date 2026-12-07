@@ -6,9 +6,13 @@ import TabLayout from './layout/TabLayout'
 import AccountDetailPage from './goals/AccountDetailPage'
 import GoalsPage from './goals/GoalsPage'
 import GoalFormPage from './goals/GoalFormPage'
+import MaturePage from './goals/MaturePage'
+import IncomeChangePage from './income/IncomeChangePage'
+import IncomeNewPage from './income/IncomeNewPage'
 import AccountsPage from './settings/AccountsPage'
 import AllocationSettingsPage from './settings/AllocationSettingsPage'
 import BackupPage from './settings/BackupPage'
+import CalendarPage from './settings/CalendarPage'
 import BasicSettingsPage from './settings/BasicSettingsPage'
 import CategoriesPage from './settings/CategoriesPage'
 import FixedSettingsPage from './settings/FixedSettingsPage'
@@ -43,6 +47,8 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/payday" element={<PaydayPage />} />
             <Route path="/payday/salary" element={<SalaryChangePage />} />
+            <Route path="/income/new" element={<IncomeNewPage />} />
+            <Route path="/income/change" element={<IncomeChangePage />} />
             <Route path="/ledger" element={<LedgerPage />} />
             <Route path="/ledger/new" element={<ExpenseFormPage />} />
             <Route path="/ledger/:id" element={<ExpenseFormPage />} />
@@ -50,6 +56,7 @@ export default function App() {
             <Route path="/goals/new" element={<GoalFormPage />} />
             <Route path="/goals/:goalId" element={<GoalFormPage />} />
             <Route path="/accounts/:id" element={<AccountDetailPage />} />
+            <Route path="/accounts/:id/mature" element={<MaturePage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/allocation" element={<AllocationSettingsPage />} />
             <Route path="/settings/accounts" element={<AccountsPage />} />
@@ -57,6 +64,7 @@ export default function App() {
             <Route path="/settings/categories" element={<CategoriesPage />} />
             <Route path="/settings/basic" element={<BasicSettingsPage />} />
             <Route path="/settings/backup" element={<BackupPage />} />
+            <Route path="/settings/calendar" element={<CalendarPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

@@ -1,10 +1,12 @@
-// 가계부·통장: 지출 저장·수정·삭제, 비상금 쓰기, 실제 잔액 맞추기. 통장 잔액을 함께 바꾼다.
+// 가계부·통장: 지출 저장·수정·삭제, 비상금 쓰기, 실제 잔액 맞추기, 대출 추가 상환. 통장 잔액을 함께 바꾼다.
 
 import { db } from '../db/db'
 import type { Transaction } from '../db/types'
 import type { DateStr } from '../lib/date'
 import { expenseShortfall } from '../lib/expense'
+import { extraRepaymentOptions } from '../lib/loan'
 import { formatWon } from '../lib/money'
+import { applyGoalAmount } from '../goals/actions'
 
 export type ExpenseInput = Omit<Transaction, 'id'>
 
@@ -102,4 +104,46 @@ export async function setActualPrincipal(accountId: string, actual: number, date
     await db.transfers.add({ id: crypto.randomUUID(), kind: 'adjust', fromAccountId: null, toAccountId: accountId, amount: actual - loan.principal, date })
     await db.loans.update(accountId, { principal: actual })
   })
+}
+
+/**
+ * 대출 일시 추가 상환: 남은 원금에서 빼고 기록한다. fromId가 null이면 앱 밖의 돈(보너스 등).
+ * [기간 단축]은 월 상환액 그대로, [월 상환액 감소]는 월 상환액을 낮추고 다음 주기부터 배분액도 그만큼 줄여 생활비로 돌린다.
+ * 돌려주는 값: 문제 메시지 또는 null
+ */
+export async function repayExtra(
+  loanId: string,
+  fromId: string | null,
+  amount: number,
+  option: 'shortenTerm' | 'lowerPayment',
+  date: DateStr,
+): Promise<string | null> {
+  const loan = await db.loans.get(loanId)
+  if (!loan) return '대출을 찾을 수 없어요.'
+  if (amount <= 0) return '금액을 입력해 주세요.'
+  if (amount > loan.principal) return `남은 원금(${formatWon(loan.principal)})보다 많이 갚을 수 없어요.`
+  const opts = extraRepaymentOptions(loan.principal, loan.rate, loan.monthlyPayment, amount)
+  const chosen = opts?.[option]
+  const problem = await db.transaction('rw', [db.accounts, db.loans, db.transfers], async () => {
+    if (fromId) {
+      const from = await db.accounts.get(fromId)
+      if (!from) return '통장을 찾을 수 없어요.'
+      if (amount > from.balance) return `${from.name} 잔액이 ${formatWon(amount - from.balance)} 부족해요.`
+      await db.accounts.update(from.id, { balance: from.balance - amount })
+    }
+    await db.transfers.add({ id: crypto.randomUUID(), kind: 'extraRepayment', fromAccountId: fromId, toAccountId: loanId, amount, date, option })
+    const principal = loan.principal - amount
+    await db.loans.update(loanId, {
+      principal,
+      totalPrincipalPaid: loan.totalPrincipalPaid + amount,
+      monthlyPayment: option === 'lowerPayment' && chosen ? chosen.newPayment : loan.monthlyPayment,
+      remainingMonths: chosen ? chosen.newMonths : loan.remainingMonths,
+    })
+    return null
+  })
+  if (problem || option !== 'lowerPayment' || !chosen || chosen.paymentDrop <= 0) return problem
+  const rule = await db.allocationRules.orderBy('effectiveFrom').last()
+  const now = rule?.items.find((i) => i.accountId === loanId)?.amount ?? loan.monthlyPayment
+  const moved = await applyGoalAmount(loanId, Math.max(chosen.newPayment, now - chosen.paymentDrop), date)
+  return moved ? `추가 상환은 기록했어요. 다만 분배 금액은 바꾸지 못했어요: ${moved}` : null
 }

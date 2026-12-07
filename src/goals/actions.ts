@@ -1,4 +1,4 @@
-// 목표: 저장·삭제·순서, 대출 목표 자동 생성, [적용](연결 통장 배분액을 월 필요액으로)
+// 목표: 저장·삭제·순서, 대출 목표 자동 생성, [적용](연결 통장 배분액을 월 필요액으로), 만기 후 옮기기
 
 import { db } from '../db/db'
 import type { Goal } from '../db/types'
@@ -65,4 +65,52 @@ export async function applyGoalAmount(accountId: string, newAmount: number, toda
   if (amounts[living.id] < 0) return '생활비 통장에서 뺄 돈이 모자라요. 분배 설정에서 직접 조정해 주세요.'
   const netPay = profile.history.filter((h) => h.effectiveFrom <= addDays(current.endDate, 1)).at(-1)?.netPay ?? profile.history.at(-1)!.netPay
   return saveAllocationSettings(current, 'next', netPay, amounts)
+}
+
+/**
+ * 만기 후 옮기기: 받은 금액과 앱 잔액의 차이(이자)를 기록하고, 받을 통장들로 나눠 옮긴 뒤 원래 통장은 '만기 완료'.
+ * 연결된 목표는 goalTo 통장으로 옮기거나(null이면) 지운다. 매달 넣던 배분액은 다음 주기부터 생활비로 돌린다.
+ */
+export async function moveMatured(
+  accountId: string,
+  received: number,
+  splits: Record<string, number>,
+  goalTo: string | null,
+  date: DateStr,
+): Promise<string | null> {
+  const problem = await db.transaction('rw', [db.accounts, db.transfers, db.goals, db.distributions], async () => {
+    const a = await db.accounts.get(accountId)
+    if (!a || a.status !== 'active') return '통장을 찾을 수 없어요.'
+    if (received !== a.balance) {
+      await db.transfers.add({ id: crypto.randomUUID(), kind: 'adjust', fromAccountId: null, toAccountId: a.id, amount: received - a.balance, date, memo: '만기 수령액' })
+    }
+    const groupId = crypto.randomUUID()
+    for (const [toId, amount] of Object.entries(splits)) {
+      if (amount <= 0) continue
+      const to = await db.accounts.get(toId)
+      if (!to) return '받을 통장을 찾을 수 없어요.'
+      await db.accounts.update(to.id, { balance: to.balance + amount })
+      await db.transfers.add({ id: crypto.randomUUID(), kind: 'maturity', fromAccountId: a.id, toAccountId: to.id, amount, date, groupId })
+    }
+    await db.accounts.update(a.id, { balance: 0, status: 'matured' })
+    // 아직 체크하지 않은 이번 주기 이체는 생활비 통장 몫으로 돌린다(생활비 이체도 아직 안 했을 때만)
+    const living = (await db.accounts.toArray()).find((x) => x.subtype === 'living')
+    for (const dist of await db.distributions.where('accountId').equals(a.id).filter((x) => !x.checked).toArray()) {
+      const livingDist = living && (await db.distributions.where('cycleId').equals(dist.cycleId).filter((x) => x.accountId === living.id && !x.checked).first())
+      if (!livingDist) continue
+      await db.distributions.update(livingDist.id, { amount: livingDist.amount + dist.amount })
+      await db.distributions.delete(dist.id)
+    }
+    const linked = await db.goals.filter((g) => g.accountId === a.id).toArray()
+    if (goalTo) await Promise.all(linked.map((g) => db.goals.update(g.id, { accountId: goalTo })))
+    else await db.goals.bulkDelete(linked.map((g) => g.id))
+    return null
+  })
+  if (problem) return problem
+  const rule = await db.allocationRules.orderBy('effectiveFrom').last()
+  if ((rule?.items.find((i) => i.accountId === accountId)?.amount ?? 0) > 0) {
+    const moved = await applyGoalAmount(accountId, 0, date)
+    if (moved) return `옮기기는 끝났어요. 다만 매달 넣던 금액을 생활비로 돌리지 못했어요: ${moved}`
+  }
+  return null
 }
