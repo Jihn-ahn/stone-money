@@ -4,7 +4,7 @@ import { formatWon, toKoreanUnit } from '../lib/money'
 import { draftAnnualAccruals, draftFixedTotal, type OnboardingDraft } from './draft'
 import type { UpdateDraft } from './OnboardingPage'
 
-const QUICK_MONTHLY = ['월세', '통신비', '구독료', '보험', '교통비']
+const QUICK_MONTHLY = ['주거비', '통신비', '구독료', '보험', '교통비']
 const QUICK_ANNUAL = ['자동차보험', '명절', '경조사 예비비']
 const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: `${i + 1}월` }))
 

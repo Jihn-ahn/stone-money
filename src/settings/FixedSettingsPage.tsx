@@ -14,7 +14,7 @@ import type { Cycle } from '../lib/payCycle'
 import { deleteFixedExpense, saveFixedExpense, type FixedInput } from './actions'
 
 const QUICK: Record<FixedExpense['kind'], string[]> = {
-  monthly: ['월세', '통신비', '구독료', '보험', '교통비'],
+  monthly: ['주거비', '통신비', '구독료', '보험', '교통비'],
   annual: ['자동차보험', '명절', '경조사 예비비'],
   lumpSum: [],
 }
