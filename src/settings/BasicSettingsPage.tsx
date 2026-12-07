@@ -120,7 +120,7 @@ function ClosingDefaultCard({ value, savings }: { value: Settings['closingDefaul
           {options.map((o) => (
             <Button
               key={o.key}
-              variant={mode === o.key ? 'primary' : 'secondary'}
+              variant={mode === o.key ? 'primary' : 'secondary'} pressed={mode === o.key}
               disabled={o.key === 'move' && savings.length === 0}
               onClick={() => mode !== o.key && void saveClosingDefault(o.rule)}
             >

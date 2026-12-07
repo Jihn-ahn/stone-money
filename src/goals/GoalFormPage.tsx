@@ -75,11 +75,11 @@ function GoalForm({ ctx, editing, today }: { ctx: GoalContext; editing?: Goal; t
 
       {!isDebt && (
         <div className="grid grid-cols-2 gap-2">
-          <Button variant={type === 'saving' ? 'primary' : 'secondary'} onClick={() => setType('saving')}>
+          <Button variant={type === 'saving' ? 'primary' : 'secondary'} pressed={type === 'saving'} onClick={() => setType('saving')}>
             저축 목표
           </Button>
           <Button
-            variant={type === 'emergency' ? 'primary' : 'secondary'}
+            variant={type === 'emergency' ? 'primary' : 'secondary'} pressed={type === 'emergency'}
             onClick={() => {
               setType('emergency')
               if (!name) setName('비상금')
@@ -104,10 +104,10 @@ function GoalForm({ ctx, editing, today }: { ctx: GoalContext; editing?: Goal; t
           </>
         )}
         <div className="grid grid-cols-2 gap-2">
-          <Button variant={!byDate ? 'primary' : 'secondary'} onClick={() => setByDate(false)}>
+          <Button variant={!byDate ? 'primary' : 'secondary'} pressed={!byDate} onClick={() => setByDate(false)}>
             개월 수로
           </Button>
-          <Button variant={byDate ? 'primary' : 'secondary'} onClick={() => setByDate(true)}>
+          <Button variant={byDate ? 'primary' : 'secondary'} pressed={byDate} onClick={() => setByDate(true)}>
             목표일로
           </Button>
         </div>

@@ -99,7 +99,7 @@ function PayRow({
             <p className="mt-1 text-xs text-stone-500">입력한 금액으로 체크돼요. 이번 주기만 바뀌어요.</p>
           </div>
         ) : (
-          <button type="button" className="ml-9 min-h-9 text-sm text-emerald-800" onClick={() => setEditing(true)}>
+          <button type="button" className="ml-9 min-h-11 text-sm text-emerald-800" onClick={() => setEditing(true)}>
             실제 금액이 달라요
           </button>
         ))}

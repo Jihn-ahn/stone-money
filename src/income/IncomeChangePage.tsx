@@ -119,7 +119,7 @@ function IncomeChangeForm(props: {
         <p className="font-semibold">언제부터 바뀌나요?</p>
         <div className="grid grid-cols-2 gap-2">
           <Button
-            variant={from === 'current' ? 'primary' : 'secondary'}
+            variant={from === 'current' ? 'primary' : 'secondary'} pressed={from === 'current'}
             disabled={anyChecked}
             onClick={() => {
               setFrom('current')
@@ -129,7 +129,7 @@ function IncomeChangeForm(props: {
             이번 주기부터
           </Button>
           <Button
-            variant={from === 'next' ? 'primary' : 'secondary'}
+            variant={from === 'next' ? 'primary' : 'secondary'} pressed={from === 'next'}
             onClick={() => {
               setFrom('next')
               reset()
@@ -166,10 +166,10 @@ function IncomeChangeForm(props: {
         <Card className="flex flex-col gap-2">
           <p className="font-semibold">처음부터 다시 나눌까요, 차이 나는 금액만 처리할까요?</p>
           <div className="grid grid-cols-2 gap-2">
-            <Button variant={mode === 'redo' ? 'primary' : 'secondary'} onClick={() => chooseMode('redo')}>
+            <Button variant={mode === 'redo' ? 'primary' : 'secondary'} pressed={mode === 'redo'} onClick={() => chooseMode('redo')}>
               다시 나누기
             </Button>
-            <Button variant={mode === 'diff' ? 'primary' : 'secondary'} onClick={() => chooseMode('diff')}>
+            <Button variant={mode === 'diff' ? 'primary' : 'secondary'} pressed={mode === 'diff'} onClick={() => chooseMode('diff')}>
               차액만 처리
             </Button>
           </div>

@@ -106,7 +106,7 @@ function IncomeForm({
         </Button>
         <div className="flex gap-2">
           <div className="min-w-0 flex-1">
-            <Select value={oneId} onChange={setOneId} options={accounts.map((a) => ({ value: a.id, label: a.name }))} />
+            <Select ariaLabel="한 번에 넣을 통장" value={oneId} onChange={setOneId} options={accounts.map((a) => ({ value: a.id, label: a.name }))} />
           </div>
           <Button variant="secondary" disabled={total <= 0} onClick={quick[1].run}>
             {quick[1].label}

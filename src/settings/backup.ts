@@ -49,16 +49,27 @@ export async function exportBackup(): Promise<boolean> {
 
 /**
  * 복원: 지금 데이터를 먼저 파일로 내려받아 두고, 한 트랜잭션으로 전부 바꾼다(실패하면 아무것도 안 바뀜).
- * 저장소 보호 결과는 이 기기 값을 남긴다.
+ * 저장소 보호 결과와 PIN 잠금은 이 기기 값을 남긴다.
  */
 export async function restoreBackup(backup: BackupFile): Promise<void> {
   download(toFile(await currentBackup()))
   await db.transaction('rw', db.tables, async () => {
-    const persistGranted = (await db.settings.get('app'))?.persistGranted
+    const here = await db.settings.get('app')
+    // 이 기기 값(저장소 보호 결과, PIN 잠금)은 백업 파일 값으로 바꾸지 않는다
+    const keep = {
+      persistGranted: here?.persistGranted,
+      pinHash: here?.pinHash,
+      pinSalt: here?.pinSalt,
+      pinIterations: here?.pinIterations,
+      pinLength: here?.pinLength,
+      pinFailCount: here?.pinFailCount,
+      pinLockedUntil: here?.pinLockedUntil,
+      autoLockMinutes: here?.autoLockMinutes,
+    }
     for (const name of TABLE_NAMES) {
       await table(name).clear()
       await table(name).bulkAdd(backup.data[name])
     }
-    await db.settings.update('app', { persistGranted })
+    await db.settings.update('app', keep)
   })
 }

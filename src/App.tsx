@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { db } from './db/db'
+import PinGate from './components/PinGate'
 import HomePage from './home/HomePage'
 import TabLayout from './layout/TabLayout'
 import AccountDetailPage from './goals/AccountDetailPage'
@@ -13,6 +14,7 @@ import AccountsPage from './settings/AccountsPage'
 import AllocationSettingsPage from './settings/AllocationSettingsPage'
 import BackupPage from './settings/BackupPage'
 import CalendarPage from './settings/CalendarPage'
+import PinSettingsPage from './settings/PinSettingsPage'
 import BasicSettingsPage from './settings/BasicSettingsPage'
 import CategoriesPage from './settings/CategoriesPage'
 import FixedSettingsPage from './settings/FixedSettingsPage'
@@ -40,35 +42,38 @@ function Gate({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <HashRouter>
-      <Gate>
-        <Routes>
-          <Route path="/onboarding/:step" element={<OnboardingPage />} />
-          <Route element={<TabLayout />}>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/payday" element={<PaydayPage />} />
-            <Route path="/payday/salary" element={<SalaryChangePage />} />
-            <Route path="/income/new" element={<IncomeNewPage />} />
-            <Route path="/income/change" element={<IncomeChangePage />} />
-            <Route path="/ledger" element={<LedgerPage />} />
-            <Route path="/ledger/new" element={<ExpenseFormPage />} />
-            <Route path="/ledger/:id" element={<ExpenseFormPage />} />
-            <Route path="/goals" element={<GoalsPage />} />
-            <Route path="/goals/new" element={<GoalFormPage />} />
-            <Route path="/goals/:goalId" element={<GoalFormPage />} />
-            <Route path="/accounts/:id" element={<AccountDetailPage />} />
-            <Route path="/accounts/:id/mature" element={<MaturePage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/settings/allocation" element={<AllocationSettingsPage />} />
-            <Route path="/settings/accounts" element={<AccountsPage />} />
-            <Route path="/settings/fixed" element={<FixedSettingsPage />} />
-            <Route path="/settings/categories" element={<CategoriesPage />} />
-            <Route path="/settings/basic" element={<BasicSettingsPage />} />
-            <Route path="/settings/backup" element={<BackupPage />} />
-            <Route path="/settings/calendar" element={<CalendarPage />} />
-          </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Gate>
+      <PinGate>
+        <Gate>
+          <Routes>
+            <Route path="/onboarding/:step" element={<OnboardingPage />} />
+            <Route element={<TabLayout />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/payday" element={<PaydayPage />} />
+              <Route path="/payday/salary" element={<SalaryChangePage />} />
+              <Route path="/income/new" element={<IncomeNewPage />} />
+              <Route path="/income/change" element={<IncomeChangePage />} />
+              <Route path="/ledger" element={<LedgerPage />} />
+              <Route path="/ledger/new" element={<ExpenseFormPage />} />
+              <Route path="/ledger/:id" element={<ExpenseFormPage />} />
+              <Route path="/goals" element={<GoalsPage />} />
+              <Route path="/goals/new" element={<GoalFormPage />} />
+              <Route path="/goals/:goalId" element={<GoalFormPage />} />
+              <Route path="/accounts/:id" element={<AccountDetailPage />} />
+              <Route path="/accounts/:id/mature" element={<MaturePage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/settings/allocation" element={<AllocationSettingsPage />} />
+              <Route path="/settings/accounts" element={<AccountsPage />} />
+              <Route path="/settings/fixed" element={<FixedSettingsPage />} />
+              <Route path="/settings/categories" element={<CategoriesPage />} />
+              <Route path="/settings/basic" element={<BasicSettingsPage />} />
+              <Route path="/settings/backup" element={<BackupPage />} />
+              <Route path="/settings/calendar" element={<CalendarPage />} />
+              <Route path="/settings/pin" element={<PinSettingsPage />} />
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Gate>
+      </PinGate>
     </HashRouter>
   )
 }

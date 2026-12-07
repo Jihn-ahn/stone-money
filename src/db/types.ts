@@ -166,5 +166,7 @@ export interface Settings {
   pinIterations?: number
   pinFailCount?: number
   pinLockedUntil?: string
+  /** 자리 수를 채우면 바로 확인하려고 저장 */
+  pinLength?: number
   autoLockMinutes?: number
 }

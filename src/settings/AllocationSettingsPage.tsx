@@ -133,10 +133,10 @@ function AllocationForm(props: {
       <Card className="flex flex-col gap-2">
         <p className="font-semibold">언제부터 바꿀까요?</p>
         <div className="grid grid-cols-2 gap-2">
-          <Button variant={from === 'current' ? 'primary' : 'secondary'} disabled={anyChecked} onClick={() => setFrom('current')}>
+          <Button variant={from === 'current' ? 'primary' : 'secondary'} pressed={from === 'current'} disabled={anyChecked} onClick={() => setFrom('current')}>
             이번 주기부터
           </Button>
-          <Button variant={from === 'next' ? 'primary' : 'secondary'} onClick={() => setFrom('next')}>
+          <Button variant={from === 'next' ? 'primary' : 'secondary'} pressed={from === 'next'} onClick={() => setFrom('next')}>
             다음 주기부터
           </Button>
         </div>

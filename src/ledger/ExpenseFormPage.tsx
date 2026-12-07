@@ -100,6 +100,7 @@ function ExpenseForm({
                 key={c.id}
                 type="button"
                 onClick={() => setCategoryId(c.id)}
+                aria-pressed={c.id === categoryId}
                 className={`min-h-11 rounded-full border px-4 text-base ${
                   c.id === categoryId ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-stone-300 bg-white text-stone-700'
                 }`}

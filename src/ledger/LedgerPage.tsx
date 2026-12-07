@@ -57,6 +57,7 @@ export default function LedgerPage() {
             key={a.id}
             type="button"
             onClick={() => setParams({ a: a.id }, { replace: true })}
+            aria-pressed={a.id === selectedId}
             className={`min-h-11 shrink-0 rounded-full border px-4 text-base ${
               a.id === selectedId ? 'border-emerald-700 bg-emerald-700 text-white' : 'border-stone-300 bg-white text-stone-700'
             }`}
@@ -96,7 +97,11 @@ export default function LedgerPage() {
           {totals.length > 0 && (
             <Card>
               <h2 className="mb-3 font-semibold">카테고리별 지출</h2>
-              <Donut items={totals.map((t) => ({ key: t.categoryId, label: names.get(t.categoryId) ?? '기타', value: t.total, ratio: t.ratio }))} />
+              <Donut
+                title="카테고리별 지출"
+                center={{ label: '지출 합계', value: formatWon(totals.reduce((s, t) => s + t.total, 0)) }}
+                items={totals.map((t) => ({ key: t.categoryId, label: names.get(t.categoryId) ?? '기타', value: t.total, ratio: t.ratio }))}
+              />
             </Card>
           )}
 

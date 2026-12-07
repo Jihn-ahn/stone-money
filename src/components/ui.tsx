@@ -1,6 +1,6 @@
 // 공통 입력·버튼. 글자 16px 이상, 터치 영역 44px 이상.
 
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { toKoreanUnit, withCommas } from '../lib/money'
 
 const inputClass =
@@ -115,15 +115,19 @@ export function Select<T extends string | number>({
   onChange,
   options,
   placeholder,
+  ariaLabel,
 }: {
   value: T | null
   onChange: (v: T) => void
   options: { value: T; label: string }[]
   placeholder?: string
+  /** Field 밖에서 쓸 때 화면 낭독기용 이름 */
+  ariaLabel?: string
 }) {
   return (
     <select
       className={inputClass}
+      aria-label={ariaLabel}
       value={value === null ? '' : String(value)}
       onChange={(e) => {
         const found = options.find((o) => String(o.value) === e.target.value)
@@ -160,12 +164,15 @@ export function Button({
   variant = 'primary',
   disabled,
   className = '',
+  pressed,
 }: {
   children: ReactNode
   onClick?: () => void
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger'
   disabled?: boolean
   className?: string
+  /** 둘 중 하나를 고르는 버튼이면 선택됐는지 (화면 낭독기에 알림) */
+  pressed?: boolean
 }) {
   const styles = {
     primary: 'bg-emerald-700 text-white hover:bg-emerald-800 disabled:bg-stone-300 disabled:text-stone-500',
@@ -174,7 +181,7 @@ export function Button({
     danger: 'text-red-700 hover:bg-red-50 disabled:opacity-40',
   }[variant]
   return (
-    <button type="button" className={`min-h-11 rounded-xl px-4 text-base font-medium transition ${styles} ${className}`} onClick={onClick} disabled={disabled}>
+    <button type="button" className={`min-h-11 rounded-xl px-4 text-base font-medium transition ${styles} ${className}`} onClick={onClick} disabled={disabled} aria-pressed={pressed}>
       {children}
     </button>
   )
@@ -186,10 +193,16 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
 
 /** 아래에서 올라오는 창 */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
   return (
     <div className="fixed inset-0 z-30 flex items-end bg-black/40" onClick={onClose}>
       <div
         role="dialog"
+        aria-modal="true"
         aria-label={title}
         className="mx-auto flex max-h-[90dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-t-2xl bg-stone-50 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
         onClick={(e) => e.stopPropagation()}

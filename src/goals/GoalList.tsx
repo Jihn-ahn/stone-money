@@ -79,11 +79,11 @@ export default function GoalList({ plan }: { plan: PlanResult }) {
                     </span>
                   </Link>
                   <span className="flex flex-col">
-                    <Button variant="ghost" className="min-h-9 w-11 px-0" disabled={i === 0} onClick={() => void moveGoal(v.goal.id, -1)}>
+                    <Button variant="ghost" className="w-11 px-0" disabled={i === 0} onClick={() => void moveGoal(v.goal.id, -1)}>
                       <span aria-hidden>▲</span>
                       <span className="sr-only">{`${v.goal.name} 우선순위 올리기`}</span>
                     </Button>
-                    <Button variant="ghost" className="min-h-9 w-11 px-0" disabled={i === views.length - 1} onClick={() => void moveGoal(v.goal.id, 1)}>
+                    <Button variant="ghost" className="w-11 px-0" disabled={i === views.length - 1} onClick={() => void moveGoal(v.goal.id, 1)}>
                       <span aria-hidden>▼</span>
                       <span className="sr-only">{`${v.goal.name} 우선순위 내리기`}</span>
                     </Button>

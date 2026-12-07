@@ -8,3 +8,56 @@ body {
   @apply bg-stone-100 text-stone-800 antialiased;
   font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }
+
+/*
+ * 다크 모드: 휴대폰이 어두운 화면이면 자동으로. 화면마다 dark: 클래스를 다는 대신
+ * Tailwind 색 변수를 어두운 값으로 바꾼다. 흰색은 '카드 바탕'으로 쓰이므로 카드 색으로,
+ * 글자·스위치의 흰색과 진한 초록 버튼 바탕은 아래에서 원래 색으로 되돌린다.
+ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-white: #262220;
+    --color-stone-50: #2f2a27;
+    --color-stone-100: #171412;
+    --color-stone-200: #3a3532;
+    --color-stone-300: #57514c;
+    --color-stone-400: #8a837d;
+    --color-stone-500: #aaa49f;
+    --color-stone-600: #c4beb9;
+    --color-stone-700: #d6d3d1;
+    --color-stone-800: #e7e5e4;
+    --color-emerald-50: #0f2e24;
+    --color-emerald-100: #154734;
+    --color-emerald-300: #1f6f55;
+    --color-emerald-800: #6ee7b7;
+    --color-emerald-900: #a7f3d0;
+    --color-emerald-950: #d1fae5;
+    --color-red-50: #3b1416;
+    --color-red-300: #7f1d1d;
+    --color-red-700: #fca5a5;
+    --color-red-900: #fecaca;
+    --color-amber-50: #3a2a0c;
+    --color-amber-100: #4a360f;
+    --color-amber-200: #5c4310;
+    --color-amber-300: #7a5a14;
+    --color-amber-700: #fcd34d;
+    --color-amber-800: #fcd34d;
+    --color-amber-900: #fde68a;
+    --color-amber-950: #fef3c7;
+    --color-sky-50: #0c2a3a;
+    --color-sky-200: #12405a;
+    --color-sky-900: #bae6fd;
+    --color-sky-950: #e0f2fe;
+  }
+  .text-white {
+    color: #fff;
+  }
+  .after\:bg-white::after {
+    background-color: #fff;
+  }
+  .bg-emerald-800,
+  .hover\:bg-emerald-800:hover {
+    background-color: #065f46;
+  }
+}

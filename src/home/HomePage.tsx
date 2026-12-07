@@ -214,6 +214,8 @@ export default function HomePage() {
             <span className="text-sm text-stone-500">월급 {formatWon(current.salary)}</span>
           </div>
           <Donut
+            title="이번 주기 분배"
+            center={{ label: '저축률', value: `${Math.round(rate * 1000) / 10}%` }}
             items={sortedDists.map((d) => ({
               key: d.id,
               label: byId.get(d.accountId)?.name ?? '삭제된 통장',
@@ -221,11 +223,9 @@ export default function HomePage() {
               ratio: current.salary > 0 ? d.amount / current.salary : 0,
             }))}
           />
-          <div className="mt-4 flex items-baseline justify-between rounded-xl bg-emerald-50 px-3 py-2 text-emerald-900">
-            <span>이번 주기 저축률</span>
-            <span className="text-lg font-bold">{Math.round(rate * 1000) / 10}%</span>
-          </div>
-          <p className="mt-1 text-xs text-stone-500">적금·예금·투자·비상금에 넣는 돈과 대출 원금 상환분을 월급으로 나눈 값이에요.</p>
+          <p className="mt-3 text-xs text-stone-500">
+            가운데 저축률은 적금·예금·투자·비상금에 넣는 돈과 대출 원금 상환분을 월급으로 나눈 값이에요.
+          </p>
         </Card>
       )}
 

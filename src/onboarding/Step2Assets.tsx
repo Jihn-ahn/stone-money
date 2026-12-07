@@ -68,6 +68,7 @@ export function AccountCard({ a, onChange, onRemove }: { a: DraftAccount; onChan
                   key={value}
                   type="button"
                   onClick={() => set({ loanMethod: value })}
+                  aria-pressed={a.loanMethod === value}
                   className={`min-h-11 rounded-xl border px-2 text-sm ${a.loanMethod === value ? 'border-emerald-600 bg-emerald-50 font-semibold text-emerald-900' : 'border-stone-300 bg-white'}`}
                 >
                   {label}
